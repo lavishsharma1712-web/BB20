@@ -2,7 +2,7 @@
  * Ranking helpers: live leaderboard, popularity percentages and rank history.
  * Every number comes from rows in the votes table — nothing is generated.
  */
-import { all, get, run, newId, nowIso } from '../db.js';
+import { all, get, run, newId, nowIso } from './db.js';
 
 export function contestantVoteTotals(pollId = null) {
   const rows = all(
