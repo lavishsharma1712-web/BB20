@@ -1,7 +1,8 @@
 /**
  * Ranking helpers: live leaderboard, popularity percentages and rank history.
+ * Every number comes from rows in the votes table — nothing is generated.
  */
-import { all, get, newId, nowIso } from '../db.js';
+import { all, get, run, newId, nowIso } from '../db.js';
 
 export function contestantVoteTotals(pollId = null) {
   const rows = all(
@@ -19,7 +20,7 @@ export function contestantVoteTotals(pollId = null) {
 
 export function buildLeaderboard({ pollId = null, status = null } = {}) {
   const contestants = all(
-    `SELECT id, name, slug, image_url, status, team, is_sample, created_at
+    `SELECT id, name, slug, image_url, status, team, is_sample
        FROM contestants
       WHERE (? IS NULL OR status = ?)
    ORDER BY name ASC`,
@@ -65,17 +66,16 @@ export function buildLeaderboard({ pollId = null, status = null } = {}) {
   return { rows, totalVotes, pollId };
 }
 
+/** Store a snapshot only when a contestant's rank actually changed. */
 export function captureRankingSnapshot(pollId = null) {
   const { rows } = buildLeaderboard({ pollId });
   const ts = nowIso();
+  let saved = 0;
   for (const row of rows) {
-    const last = get(
-      'SELECT rank FROM ranking_snapshots WHERE contestant_id = ? ORDER BY captured_at DESC LIMIT 1',
-      [row.id]
-    );
+    const last = get('SELECT rank FROM ranking_snapshots WHERE contestant_id = ? ORDER BY captured_at DESC LIMIT 1', [
+      row.id,
+    ]);
     if (last && Number(last.rank) === row.rank) continue;
-    all('SELECT 1');
-    const { run } = requireDb();
     run('INSERT INTO ranking_snapshots (id,contestant_id,rank,votes,captured_at) VALUES (?,?,?,?,?)', [
       newId(),
       row.id,
@@ -83,14 +83,7 @@ export function captureRankingSnapshot(pollId = null) {
       row.votes,
       ts,
     ]);
+    saved += 1;
   }
-  return rows.length;
+  return saved;
 }
-
-// Small indirection so this module can stay import-cycle free.
-function requireDb() {
-  // eslint-disable-next-line global-require
-  return dbModule;
-}
-
-import * as dbModule from '../db.js';
