@@ -377,6 +377,48 @@ router.get('/news', (req, res) => {
   });
 });
 
+/* ---------------------------------- videos ---------------------------------- */
+
+export function serializeVideo(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    provider: row.provider,
+    embedUrl: row.embed_url,
+    watchUrl:
+      row.provider === 'youtube'
+        ? `https://www.youtube.com/watch?v=${row.video_key}`
+        : row.provider === 'dailymotion'
+          ? `https://www.dailymotion.com/video/${row.video_key}`
+          : `https://vimeo.com/${row.video_key}`,
+    thumbnailUrl: row.thumbnail_url,
+    category: row.category,
+    isLive: Boolean(row.is_live),
+    sortOrder: Number(row.sort_order || 0),
+    addedAt: row.created_at,
+  };
+}
+
+router.get('/videos', (req, res) => {
+  const category = str(req.query.category, 40);
+  const rows = all(
+    `SELECT * FROM videos
+      WHERE is_published = 1 AND (? IS NULL OR category = ?)
+   ORDER BY is_live DESC, sort_order ASC, created_at DESC LIMIT 60`,
+    [category, category]
+  );
+  const categories = all('SELECT DISTINCT category FROM videos WHERE is_published = 1 ORDER BY category').map(
+    (r) => r.category
+  );
+  const liveRow = rows.find((r) => r.is_live) || null;
+  return res.json({
+    videos: rows.map(serializeVideo),
+    categories,
+    liveVideoId: liveRow ? liveRow.id : null,
+  });
+});
+
 /* ------------------------------- notifications ------------------------------ */
 
 router.get('/notifications', requireAuth, (req, res) => {
