@@ -47,7 +47,7 @@ export default function Contestants() {
 
       <Notice>
         Contestant profiles below are <b>clearly marked sample placeholders</b> until the site owner publishes verified
-        information. Nothing here is an official confirmation.
+        information.
       </Notice>
 
       <div className="toolbar mt-2">
