@@ -30,10 +30,10 @@ export default function News() {
   return (
     <>
       <PageHead eyebrow="Updates" title="News &amp; announcements">
-        Community updates published by the site team. Nothing here is an official broadcaster statement.
+        Community updates published by the site team.
       </PageHead>
       <Notice>
-        BB20 is an unofficial fan project. Sample announcements are marked and will be replaced as verified information
+        Sample announcements are marked and will be replaced as verified information
         becomes available.
       </Notice>
 
