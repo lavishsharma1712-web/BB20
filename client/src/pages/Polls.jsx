@@ -145,7 +145,7 @@ export default function Polls() {
       </PageHead>
 
       <Notice>
-        These are community fan polls. They are not official Bigg Boss voting, and results do not influence the
+        These are community fan polls. Every result is a community vote and does not influence the
         television show.
       </Notice>
 
