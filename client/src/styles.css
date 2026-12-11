@@ -1585,3 +1585,112 @@ html[data-theme='light'] .alert-ok {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ------------------------------- videos / 24x7 ------------------------------ */
+
+.video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.video-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.7rem;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.video-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--gold, #d4af37);
+}
+
+.video-card.active {
+  border-color: var(--gold, #d4af37);
+  box-shadow: 0 0 0 1px var(--gold, #d4af37) inset, 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.video-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1a0d10, #2b1418 55%, #3a1b1f);
+}
+
+.video-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.video-thumb-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.video-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  color: #fff;
+  opacity: 0;
+  background: radial-gradient(circle at center, rgba(0, 0, 0, 0.55), transparent 70%);
+  transition: opacity 0.2s ease;
+}
+
+.video-card:hover .video-play,
+.video-card.active .video-play {
+  opacity: 1;
+}
+
+.video-live {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: #c02626;
+  color: #fff;
+}
+
+.video-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.video-meta b {
+  font-size: 0.98rem;
+  line-height: 1.3;
+}
