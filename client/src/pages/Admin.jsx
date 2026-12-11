@@ -75,7 +75,7 @@ function Overview() {
       {s.sampleContestants ? (
         <Notice>
           {s.sampleContestants} contestant record(s) are marked as sample data. Replace them with verified information
-          before presenting the site as official.
+          before publishing them on the site.
         </Notice>
       ) : null}
 
