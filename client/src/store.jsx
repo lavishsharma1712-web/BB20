@@ -112,11 +112,11 @@ const SettingsContext = createContext(null);
 
 const FALLBACK = {
   siteTitle: 'BB20',
-  siteTagline: 'The unofficial Bigg Boss 20 fan arena',
+  siteTagline: 'The Bigg Boss 20 fan arena',
   heroTitle: 'Bigg Boss 20 — Fan Arena',
   heroSubtitle: '',
-  countdownLabel: 'Countdown',
-  countdownTarget: null,
+  countdownLabel: 'Finale countdown',
+  countdownTarget: '2026-12-20T15:30:00.000Z',
   maintenanceMode: false,
   maintenanceMessage: '',
   votingEnabled: true,
