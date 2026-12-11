@@ -1,10 +1,10 @@
-# BB20 — Unofficial Bigg Boss 20 Fan Community Platform
+# BB20 — Bigg Boss 20 Fan Community Platform
 
 A full-stack fan community app: accounts, real database-backed voting, live leaderboards,
 contestant directory, tasks, news, notifications and a protected admin dashboard.
 
-> **Unofficial.** BB20 is a fan project. Contestant profiles, tasks and announcements ship as
-> clearly labelled **sample data** until an admin replaces them. Nothing here is official
+> **Fan project.** BB20 is built by fans. Contestant profiles, tasks and announcements ship as
+> clearly labelled **sample data** until an admin replaces them. Nothing here is broadcaster-confirmed
 > Bigg Boss 20 confirmation.
 
 ## Live app
