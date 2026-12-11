@@ -9,6 +9,7 @@ import Polls, { PollDetail } from './pages/Polls.jsx';
 import Leaderboard from './pages/Leaderboard.jsx';
 import Tasks from './pages/Tasks.jsx';
 import News from './pages/News.jsx';
+import Videos from './pages/Videos.jsx';
 import { Login, Register, ForgotPassword, ResetPassword } from './pages/Auth.jsx';
 import Profile from './pages/Profile.jsx';
 import Notifications from './pages/Notifications.jsx';
@@ -21,6 +22,7 @@ const NAV = [
   { to: '/leaderboard', label: 'Leaderboard' },
   { to: '/tasks', label: 'Tasks' },
   { to: '/news', label: 'News' },
+  { to: '/videos', label: 'Videos 24x7' },
 ];
 
 function TopNav() {
@@ -188,6 +190,7 @@ function Footer() {
             <h4>Updates</h4>
             <div className="footer-links">
               <Link to="/news">News &amp; announcements</Link>
+              <Link to="/videos">Videos / 24x7</Link>
               <Link to="/notifications">Notifications</Link>
               <Link to="/profile">My activity</Link>
             </div>
@@ -280,6 +283,7 @@ function Shell() {
               <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/news" element={<News />} />
+              <Route path="/videos" element={<Videos />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
