@@ -352,34 +352,22 @@ async function seed() {
       voting_enabled: '1',
       registration_enabled: '1',
       sample_notice:
-        'Sample data notice: contestant profiles, tasks and news below are placeholders created by the site owner. They are not confirmed Bigg Boss 20 contestants or official announcements.',
+        'Sample data notice: tasks and news marked "Sample" are placeholders created by the site owner, not official Bigg Boss 20 announcements.',
     };
     for (const [key, value] of Object.entries(defaults)) {
       run('INSERT INTO site_settings (key, value, updated_at) VALUES (?,?,?)', [key, value, ts]);
     }
   }
 
-  const cCount = get('SELECT COUNT(*) AS c FROM contestants');
-  if (cCount && Number(cCount.c) === 0) {
-    const sample = [
-      ['Aanya Kapoor', 'aanya-kapoor', 27, 'Actor', 'Team Gold', 'active', 'Placeholder profile. Fiery, strategic and never short of a comeback line.'],
-      ['Rohan Malhotra', 'rohan-malhotra', 31, 'Fitness coach', 'Team Ember', 'active', 'Placeholder profile. Discipline-first competitor who thrives in physical tasks.'],
-      ['Ira Sethi', 'ira-sethi', 24, 'Content creator', 'Team Gold', 'active', 'Placeholder profile. Fast-talking entertainer with a huge fan following.'],
-      ['Kabir Rana', 'kabir-rana', 29, 'DJ & producer', 'Team Ember', 'active', 'Placeholder profile. Calm under pressure, plays the long game.'],
-      ['Meher Bhatt', 'meher-bhatt', 26, 'Theatre artist', 'Team Gold', 'active', 'Placeholder profile. Emotional storyteller who wins hearts in the confession room.'],
-      ['Dev Ahuja', 'dev-ahuja', 33, 'Chef', 'Team Ember', 'active', 'Placeholder profile. Keeps the house fed and the drama simmering.'],
-    ];
-    for (const [name, slug, age, profession, team, status, bio] of sample) {
-      run(
-        `INSERT INTO contestants (id,name,slug,image_url,bio,age,profession,team,status,is_sample,created_at,updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,1,?,?)`,
-        [newId(), name, slug, null, bio, age, profession, team, status, ts, ts]
-      );
-    }
-  }
+  // No placeholder contestants are ever seeded. Leftover placeholder rows are removed so the
+  // directory and rankings only ever reflect contestants an admin actually added.
+  run('DELETE FROM contestants WHERE is_sample = 1');
+  run('DELETE FROM votes WHERE option_id IN (SELECT id FROM poll_options WHERE contestant_id IS NULL)');
+  run('DELETE FROM poll_options WHERE contestant_id IS NULL');
 
   const pCount = get('SELECT COUNT(*) AS c FROM polls');
-  if (pCount && Number(pCount.c) === 0) {
+  const realContestants = all('SELECT id, name FROM contestants ORDER BY created_at ASC');
+  if (pCount && Number(pCount.c) === 0 && realContestants.length > 0) {
     const pollId = newId();
     const startsAt = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
     const endsAt = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
@@ -397,8 +385,7 @@ async function seed() {
         ts,
       ]
     );
-    const contestants = all('SELECT id, name FROM contestants ORDER BY created_at ASC');
-    contestants.forEach((c, i) => {
+    realContestants.forEach((c, i) => {
       run(
         'INSERT INTO poll_options (id,poll_id,contestant_id,label,sort_order,created_at) VALUES (?,?,?,?,?,?)',
         [newId(), pollId, c.id, c.name, i, ts]
@@ -457,7 +444,7 @@ async function seed() {
         'Vote. Rank. Repeat.',
         'Fan-powered rankings updated with every verified vote.',
         'Start voting',
-        '/vote',
+        '/polls',
         ts,
         ts,
       ]

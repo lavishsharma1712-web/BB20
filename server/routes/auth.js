@@ -94,7 +94,7 @@ router.post('/register', limiter('register', 8, 60 * 60 * 1000), (req, res) => {
       type: 'system',
       title: 'Welcome to BB20',
       body: 'Your fan account is ready. Vote in active polls and track the leaderboard.',
-      link: '/vote',
+      link: '/polls',
     });
   }
 
