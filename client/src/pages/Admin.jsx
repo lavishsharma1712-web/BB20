@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, formatDate, timeAgo } from '../api.js';
 import { useAuth, useToast } from '../store.jsx';
-import { EmptyState, ErrorNote, Notice, Spinner, StatusBadge } from '../ui.jsx';
+import { Badge, EmptyState, ErrorNote, Field, Notice, Spinner, StatusBadge } from '../ui.jsx';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -9,6 +9,7 @@ const TABS = [
   { id: 'contestants', label: 'Contestants' },
   { id: 'polls', label: 'Polls' },
   { id: 'news', label: 'News' },
+  { id: 'videos', label: 'Videos 24x7' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'banners', label: 'Banners' },
   { id: 'settings', label: 'Settings' },
@@ -1057,6 +1058,216 @@ function Audit() {
   );
 }
 
+/* ---------------------------------- videos --------------------------------- */
+
+const EMPTY_VIDEO = {
+  title: '',
+  description: '',
+  link: '',
+  category: 'Highlights',
+  isLive: false,
+  isPublished: true,
+  sortOrder: 0,
+};
+
+function VideosAdmin() {
+  const { data, error, reload } = useResource('/admin/videos');
+  const { push } = useToast();
+  const [form, setForm] = useState(EMPTY_VIDEO);
+  const [editing, setEditing] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const reset = () => {
+    setForm(EMPTY_VIDEO);
+    setEditing(null);
+    setFormError('');
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setFormError('');
+    try {
+      const payload = { ...form, sortOrder: Number(form.sortOrder) || 0 };
+      if (editing) await api.patch(`/admin/videos/${editing}`, payload);
+      else await api.post('/admin/videos', payload);
+      push(editing ? 'Video updated.' : 'Video added to the 24x7 room.', 'success');
+      reset();
+      reload();
+    } catch (err) {
+      setFormError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startEdit = (v) => {
+    setEditing(v.id);
+    setForm({
+      title: v.title,
+      description: v.description || '',
+      link: '',
+      category: v.category,
+      isLive: v.isLive,
+      isPublished: v.isPublished,
+      sortOrder: v.sortOrder,
+    });
+    setFormError('');
+  };
+
+  const remove = async (v) => {
+    if (!window.confirm(`Remove "${v.title}" from the 24x7 room?`)) return;
+    try {
+      await api.del(`/admin/videos/${v.id}`);
+      push('Video removed.', 'success');
+      if (editing === v.id) reset();
+      reload();
+    } catch (err) {
+      push(err.message, 'error');
+    }
+  };
+
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!data) return <Spinner label="Loading videos…" />;
+
+  return (
+    <div className="grid cols-2" style={{ alignItems: 'start' }}>
+      <form className="card card-pad" onSubmit={submit}>
+        <h3 style={{ fontSize: '1.1rem' }}>{editing ? 'Edit video' : 'Add a video embed'}</h3>
+        <Notice>
+          YouTube, Dailymotion ya Vimeo ka normal/share link paste karo — server khud safe embed banata hai. HTML ya script
+          accept nahi hoti.
+        </Notice>
+        {formError ? <ErrorNote>{formError}</ErrorNote> : null}
+
+        <Field label="Video link" hint="e.g. https://www.youtube.com/watch?v=… or https://youtu.be/… (live links bhi chalenge)">
+          <input
+            value={form.link}
+            onChange={(e) => setForm({ ...form, link: e.target.value })}
+            placeholder={editing ? 'Naya link (khaali chhodo to purana rahega)' : 'https://www.youtube.com/watch?v=…'}
+            inputMode="url"
+            autoComplete="off"
+          />
+        </Field>
+
+        <Field label="Title">
+          <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={120} />
+        </Field>
+
+        <Field label="Description (optional)">
+          <textarea
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            rows={3}
+            maxLength={600}
+          />
+        </Field>
+
+        <div className="grid cols-2">
+          <Field label="Category" hint="24x7, Highlights, Clips, Tasks…">
+            <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} maxLength={40} />
+          </Field>
+          <Field label="Order" hint="Chhota number pehle">
+            <input
+              type="number"
+              value={form.sortOrder}
+              onChange={(e) => setForm({ ...form, sortOrder: e.target.value })}
+            />
+          </Field>
+        </div>
+
+        <div className="row" style={{ gap: '1rem', marginBottom: '0.8rem' }}>
+          <label className="row" style={{ gap: '0.4rem' }}>
+            <input
+              type="checkbox"
+              checked={form.isLive}
+              onChange={(e) => setForm({ ...form, isLive: e.target.checked })}
+            />
+            24x7 live feed
+          </label>
+          <label className="row" style={{ gap: '0.4rem' }}>
+            <input
+              type="checkbox"
+              checked={form.isPublished}
+              onChange={(e) => setForm({ ...form, isPublished: e.target.checked })}
+            />
+            Members ko dikhao
+          </label>
+        </div>
+
+        <div className="row" style={{ gap: '0.6rem' }}>
+          <button type="submit" className="btn btn-gold" disabled={busy}>
+            {busy ? 'Saving…' : editing ? 'Save changes' : 'Add video'}
+          </button>
+          {editing ? (
+            <button type="button" className="btn btn-ghost" onClick={reset}>
+              Cancel
+            </button>
+          ) : null}
+        </div>
+      </form>
+
+      <div className="card card-pad">
+        <div className="row between" style={{ marginBottom: '0.6rem' }}>
+          <h3 style={{ fontSize: '1.1rem' }}>In the room ({data.videos.length})</h3>
+          <a className="btn btn-ghost btn-sm" href="/videos" target="_blank" rel="noreferrer">
+            Open page
+          </a>
+        </div>
+
+        {!data.videos.length ? (
+          <EmptyState title="No videos yet">
+            Pehla embed add karo — members ko /videos par turant dikhega.
+          </EmptyState>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Provider</th>
+                  <th>Category</th>
+                  <th>State</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {data.videos.map((v) => (
+                  <tr key={v.id}>
+                    <td>
+                      <b>{v.title}</b>
+                      {v.description ? <div className="dim">{v.description.slice(0, 90)}</div> : null}
+                    </td>
+                    <td style={{ textTransform: 'capitalize' }}>{v.provider}</td>
+                    <td>{v.category}</td>
+                    <td>
+                      <div className="row" style={{ gap: '0.3rem', flexWrap: 'wrap' }}>
+                        {v.isLive ? <Badge tone="red">Live</Badge> : null}
+                        {v.isPublished ? <Badge tone="green">Published</Badge> : <Badge tone="warn">Hidden</Badge>}
+                      </div>
+                    </td>
+                    <td>
+                      <div className="row" style={{ gap: '0.4rem' }}>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => startEdit(v)}>
+                          Edit
+                        </button>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(v)}>
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ---------------------------------- shell ---------------------------------- */
 
 export default function Admin() {
@@ -1072,6 +1283,8 @@ export default function Admin() {
         return <PollsAdmin />;
       case 'news':
         return <NewsAdmin />;
+      case 'videos':
+        return <VideosAdmin />;
       case 'tasks':
         return <TasksAdmin />;
       case 'banners':
