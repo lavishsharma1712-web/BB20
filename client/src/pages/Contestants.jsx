@@ -6,7 +6,7 @@ import { EmptyState, ErrorNote, Notice, PageHead, SampleBadge, Spinner, StatusBa
 const FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'active', label: 'Active' },
-  { id: 'eliminated', label: 'Eliminated' },
+  { id: 'eliminated', label: 'Evicted' },
   { id: 'winner', label: 'Winner' },
 ];
 
@@ -46,8 +46,8 @@ export default function Contestants() {
       </PageHead>
 
       <Notice>
-        Contestant profiles below are <b>clearly marked sample placeholders</b> until the site owner publishes verified
-        information.
+        Roster maintained by the site owner: <b>7 ghar mein maujood (Top 7)</b> and <b>11 evicted</b>. Only house members
+        appear in voting polls, and any detail that is not verified yet is shown as unverified.
       </Notice>
 
       <div className="toolbar mt-2">
@@ -182,8 +182,7 @@ export function ContestantDetail() {
           <h3 className="card-title">Biography</h3>
           <p className="muted mt-1">{c.bio || 'No biography has been published for this contestant yet.'}</p>
           <Notice>
-            Fan-written or sample content. The site owner can replace this with verified information from the admin
-            dashboard.
+            Profile text is maintained by the site owner and can be updated from the admin dashboard.
           </Notice>
         </div>
         <div className="card">
