@@ -172,8 +172,7 @@ function Footer() {
               {settings.siteTagline}
             </p>
             <p className="dim mt-2">
-              BB20 is an unofficial fan project. It is not affiliated with, endorsed by, or connected to the Bigg Boss
-              television show or its broadcaster.
+              BB20 is a fan-made community project. Everything here is built and voted on by fans.
             </p>
           </div>
           <div>
