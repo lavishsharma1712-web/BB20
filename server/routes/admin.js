@@ -3,7 +3,7 @@
  * Nothing here is reachable by ordinary members.
  */
 import { Router } from 'express';
-import { all, get, run, transaction, newId, nowIso, setSetting } from '../db.js';
+import { all, get, run, transaction, newId, nowIso, setSetting, publicSettings, VOTE_LINE_ID, ensureVoteLine, syncVoteLineOptions } from '../db.js';
 import {
   requirePermission,
   hasPermission,
@@ -15,7 +15,7 @@ import {
 } from '../auth.js';
 import { errorResponse, slugify, str, bool, int, isoOrNull, pickAllowed, validateEmail, randomToken, sha256, hashIp } from '../util.js';
 import { buildLeaderboard, captureRankingSnapshot } from '../rankings.js';
-import { serializePoll } from './public.js';
+import { voteLineState } from './public.js';
 
 const router = Router();
 
@@ -34,18 +34,18 @@ router.use((req, res, next) => {
 router.get('/overview', (req, res) => {
   const count = (table, where = '') => Number(get(`SELECT COUNT(*) AS c FROM ${table} ${where}`)?.c || 0);
   const votesToday = count('votes', `WHERE created_at >= '${new Date(Date.now() - 86400000).toISOString()}'`);
-  const leaderboard = buildLeaderboard();
+  const leaderboard = buildLeaderboard({ pollId: VOTE_LINE_ID });
+  const voteLine = voteLineState(null);
   return res.json({
     stats: {
       users: count('users'),
       blockedUsers: count('users', 'WHERE is_blocked = 1'),
       contestants: count('contestants'),
-      sampleContestants: count('contestants', 'WHERE is_sample = 1'),
-      polls: count('polls'),
-      activePolls: count('polls', "WHERE status = 'active'"),
-      draftPolls: count('polls', "WHERE status = 'draft'"),
       votes: count('votes'),
       votesToday,
+      ballots: voteLine.ballots,
+      votesPerUser: voteLine.votesPerUser,
+      votingOpen: voteLine.open,
       announcements: count('announcements'),
       tasks: count('tasks'),
       admins: count('admin_roles'),
@@ -249,11 +249,12 @@ router.post('/contestants', requirePermission('contestants.manage'), (req, res) 
       str(req.body?.profession, 80),
       str(req.body?.team, 40),
       status,
-      bool(req.body?.isSample) ? 1 : 0,
+      0,
       ts,
       ts,
     ]
   );
+  syncVoteLineOptions();
   audit(req, 'contestant.create', 'contestant', id, { name });
   const row = get('SELECT * FROM contestants WHERE id = ?', [id]);
   return res.status(201).json({ contestant: serializeContestant(row) });
@@ -278,11 +279,12 @@ router.patch('/contestants/:id', requirePermission('contestants.manage'), (req, 
       req.body?.profession !== undefined ? str(req.body.profession, 80) : row.profession,
       req.body?.team !== undefined ? str(req.body.team, 40) : row.team,
       status,
-      req.body?.isSample !== undefined ? (bool(req.body.isSample) ? 1 : 0) : row.is_sample,
+      0,
       nowIso(),
       row.id,
     ]
   );
+  syncVoteLineOptions();
   audit(req, 'contestant.update', 'contestant', row.id, { name, status });
   return res.json({ contestant: serializeContestant(get('SELECT * FROM contestants WHERE id = ?', [row.id])) });
 });
@@ -301,6 +303,7 @@ router.delete('/contestants/:id', requirePermission('contestants.manage'), (req,
     );
   }
   run('DELETE FROM contestants WHERE id = ?', [row.id]);
+  syncVoteLineOptions();
   audit(req, 'contestant.delete', 'contestant', row.id, { name: row.name });
   return res.json({ ok: true });
 });
