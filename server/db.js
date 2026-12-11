@@ -362,8 +362,20 @@ async function seed() {
   // No placeholder contestants are ever seeded. Leftover placeholder rows are removed so the
   // directory and rankings only ever reflect contestants an admin actually added.
   run('DELETE FROM contestants WHERE is_sample = 1');
-  run('DELETE FROM votes WHERE option_id IN (SELECT id FROM poll_options WHERE contestant_id IS NULL)');
-  run('DELETE FROM poll_options WHERE contestant_id IS NULL');
+  // Only prune options that point at a contestant which no longer exists. Label-only options
+  // (contestant_id IS NULL) are the normal case for fan polls and must never be deleted here —
+  // doing so wiped every option of every poll on each restart and left polls unvotable.
+  run(
+    `DELETE FROM votes WHERE option_id IN (
+       SELECT id FROM poll_options
+        WHERE contestant_id IS NOT NULL
+          AND contestant_id NOT IN (SELECT id FROM contestants))`
+  );
+  run(
+    `DELETE FROM poll_options
+      WHERE contestant_id IS NOT NULL
+        AND contestant_id NOT IN (SELECT id FROM contestants)`
+  );
 
   const pCount = get('SELECT COUNT(*) AS c FROM polls');
   const realContestants = all('SELECT id, name FROM contestants ORDER BY created_at ASC');
