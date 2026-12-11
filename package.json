@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "BB20 — an unofficial Bigg Boss 20 fan community platform (voting, leaderboard, news, admin).",
+  "description": "BB20 — a Bigg Boss 20 fan community platform (voting, leaderboard, news, admin).",
   "engines": {
     "node": ">=20.19"
   },
