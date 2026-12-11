@@ -15,7 +15,8 @@ import {
 } from '../auth.js';
 import { errorResponse, slugify, str, bool, int, isoOrNull, pickAllowed, validateEmail, randomToken, sha256, hashIp } from '../util.js';
 import { buildLeaderboard, captureRankingSnapshot } from '../rankings.js';
-import { serializePoll } from './public.js';
+import { serializePoll, serializeVideo } from './public.js';
+import { parseEmbed, VIDEO_PROVIDERS } from '../videos.js';
 
 const router = Router();
 
@@ -812,6 +813,136 @@ router.get('/roles', (req, res) => {
     admins: rows.map((r) => ({ userId: r.id, email: r.email, username: r.username, role: r.role, grantedAt: r.created_at })),
     assignableRoles: ADMIN_ROLES,
   });
+});
+
+/* ---------------------------------- videos --------------------------------- */
+
+router.get('/videos', requirePermission('videos.manage'), (req, res) => {
+  const rows = all('SELECT * FROM videos ORDER BY is_live DESC, sort_order ASC, created_at DESC');
+  return res.json({ videos: rows.map(serializeVideo), providers: VIDEO_PROVIDERS });
+});
+
+function readVideoPayload(req, existing) {
+  const title = str(req.body?.title, 120);
+  if (!title) return { error: 'A video title is required.' };
+
+  const link = str(req.body?.link, 500);
+  let embed = null;
+  if (link) {
+    embed = parseEmbed(link);
+    if (embed.error) return { error: embed.error };
+  } else if (!existing) {
+    return { error: 'Paste a YouTube, Dailymotion or Vimeo link.' };
+  }
+
+  const isPublished =
+    req.body?.isPublished === undefined
+      ? existing
+        ? Number(existing.is_published)
+        : 1
+      : bool(req.body.isPublished)
+        ? 1
+        : 0;
+
+  return {
+    embed,
+    values: {
+      title,
+      description: str(req.body?.description, 600) || null,
+      category: str(req.body?.category, 40) || 'Highlights',
+      isLive: bool(req.body?.isLive) ? 1 : 0,
+      isPublished,
+      sortOrder: int(req.body?.sortOrder, existing?.sort_order ?? 0),
+    },
+  };
+}
+
+router.post('/videos', requirePermission('videos.manage'), (req, res) => {
+  const parsed = readVideoPayload(req, null);
+  if (parsed.error) return errorResponse(res, 400, parsed.error);
+  const { embed, values } = parsed;
+
+  const dupe = get('SELECT id FROM videos WHERE provider = ? AND video_key = ?', [embed.provider, embed.videoKey]);
+  if (dupe) return errorResponse(res, 409, 'That video is already in the 24x7 list.');
+
+  const id = newId();
+  const now = nowIso();
+  run(
+    `INSERT INTO videos (id,title,description,provider,video_key,embed_url,thumbnail_url,category,is_live,is_published,sort_order,created_by,created_at,updated_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [
+      id,
+      values.title,
+      values.description,
+      embed.provider,
+      embed.videoKey,
+      embed.embedUrl,
+      embed.thumbnailUrl,
+      values.category,
+      values.isLive,
+      values.isPublished,
+      values.sortOrder,
+      req.user.id,
+      now,
+      now,
+    ]
+  );
+  audit(req, 'video.create', 'video', id, { provider: embed.provider, title: values.title });
+  return res
+    .status(201)
+    .json({ video: serializeVideo(get('SELECT * FROM videos WHERE id = ?', [id])), message: 'Video added.' });
+});
+
+router.patch('/videos/:id', requirePermission('videos.manage'), (req, res) => {
+  const existing = get('SELECT * FROM videos WHERE id = ?', [req.params.id]);
+  if (!existing) return errorResponse(res, 404, 'Video not found.');
+
+  const parsed = readVideoPayload(req, existing);
+  if (parsed.error) return errorResponse(res, 400, parsed.error);
+  const { embed, values } = parsed;
+
+  if (embed) {
+    const dupe = get('SELECT id FROM videos WHERE provider = ? AND video_key = ? AND id != ?', [
+      embed.provider,
+      embed.videoKey,
+      existing.id,
+    ]);
+    if (dupe) return errorResponse(res, 409, 'That video is already in the 24x7 list.');
+  }
+
+  run(
+    `UPDATE videos
+        SET title = ?, description = ?, category = ?, is_live = ?, is_published = ?, sort_order = ?,
+            provider = ?, video_key = ?, embed_url = ?, thumbnail_url = ?, updated_at = ?
+      WHERE id = ?`,
+    [
+      values.title,
+      values.description,
+      values.category,
+      values.isLive,
+      values.isPublished,
+      values.sortOrder,
+      embed ? embed.provider : existing.provider,
+      embed ? embed.videoKey : existing.video_key,
+      embed ? embed.embedUrl : existing.embed_url,
+      embed ? embed.thumbnailUrl : existing.thumbnail_url,
+      nowIso(),
+      existing.id,
+    ]
+  );
+  audit(req, 'video.update', 'video', existing.id, { title: values.title });
+  return res.json({
+    video: serializeVideo(get('SELECT * FROM videos WHERE id = ?', [existing.id])),
+    message: 'Video updated.',
+  });
+});
+
+router.delete('/videos/:id', requirePermission('videos.manage'), (req, res) => {
+  const existing = get('SELECT * FROM videos WHERE id = ?', [req.params.id]);
+  if (!existing) return errorResponse(res, 404, 'Video not found.');
+  run('DELETE FROM videos WHERE id = ?', [existing.id]);
+  audit(req, 'video.delete', 'video', existing.id, { title: existing.title });
+  return res.json({ ok: true, message: 'Video removed.' });
 });
 
 export default router;
