@@ -33,7 +33,7 @@ function Hero({ data }) {
           </h1>
           <p className="lede">{settings.heroSubtitle}</p>
           <div className="hero-actions">
-            <Link to="/vote" className="btn btn-gold">
+            <Link to="/polls" className="btn btn-gold">
               Vote now
             </Link>
             {user ? (
@@ -106,42 +106,31 @@ function Hero({ data }) {
   );
 }
 
-function VoteLineCard({ voteLine }) {
-  const top = (voteLine.contestants || []).slice(0, 4);
+function PollCard({ poll }) {
+  const leading = [...(poll.options || [])].sort((a, b) => b.votes - a.votes)[0];
   return (
     <article className="card lift">
       <div className="row between">
-        <span className={`badge ${voteLine.open ? 'badge-green' : 'badge-red'}`}>
-          {voteLine.open ? 'Voting lines open' : 'Voting lines closed'}
-        </span>
-        <span className="dim">{voteLine.totalVotes} votes</span>
+        <StatusBadge status={poll.status} />
+        <span className="dim">{poll.totalVotes} votes</span>
       </div>
-      <h3 className="card-title mt-1">One line, {voteLine.votesPerUser} votes per account</h3>
+      <h3 className="card-title mt-1">{poll.title}</h3>
       <p className="muted" style={{ fontSize: '0.88rem' }}>
-        Spread your {voteLine.votesPerUser} votes across your favourites. Every vote is validated and stored on the
-        server, so totals and rankings are always real.
+        {poll.description}
       </p>
-      {top.length ? (
-        <div className="stack mt-2">
-          {top.map((c) => (
-            <div key={c.id}>
-              <div className="row between" style={{ fontSize: '0.82rem' }}>
-                <span className="muted">
-                  #{c.rank} · {c.name}
-                </span>
-                <span style={{ color: 'var(--gold)', fontWeight: 700 }}>{c.percentage}%</span>
-              </div>
-              <div className="progress mt-1">
-                <i style={{ width: `${Math.max(3, c.percentage)}%` }} />
-              </div>
-            </div>
-          ))}
+      {leading ? (
+        <div className="mt-2">
+          <div className="row between" style={{ fontSize: '0.82rem' }}>
+            <span className="muted">Leading: {leading.label}</span>
+            <span style={{ color: 'var(--gold)', fontWeight: 700 }}>{leading.percentage}%</span>
+          </div>
+          <div className="progress mt-1">
+            <i style={{ width: `${Math.max(3, leading.percentage)}%` }} />
+          </div>
         </div>
-      ) : (
-        <p className="dim mt-2">No contestants on the voting line yet.</p>
-      )}
-      <Link to="/vote" className="btn btn-gold btn-sm btn-block mt-3">
-        {voteLine.open ? 'Open the voting line' : 'View final results'}
+      ) : null}
+      <Link to={`/polls/${poll.id}`} className="btn btn-gold btn-sm btn-block mt-3">
+        {poll.isOpen ? 'Cast your vote' : 'View results'}
       </Link>
     </article>
   );
@@ -225,55 +214,22 @@ export default function Home() {
 
       <section className="section">
         <SectionHead
-          title="Voting line"
-          subtitle={`One open voting line · ${data.voteLine?.votesPerUser ?? 99} votes per account.`}
+          title="Active polls"
+          subtitle="One account, one verified ballot per poll rule."
           action={
-            <Link to="/vote" className="btn btn-ghost btn-sm">
-              Open voting line
+            <Link to="/polls" className="btn btn-ghost btn-sm">
+              All polls
             </Link>
           }
         />
-        {data.voteLine ? (
-          <div className="grid cols-2">
-            <VoteLineCard voteLine={data.voteLine} />
-            <div className="card">
-              <h3 className="card-title">Your ballot</h3>
-              {user ? (
-                <>
-                  <div className="stat-row mt-2">
-                    <div className="stat">
-                      <b>{data.voteLine.remaining}</b>
-                      <span>Votes left</span>
-                    </div>
-                    <div className="stat">
-                      <b>{data.voteLine.used}</b>
-                      <span>Votes used</span>
-                    </div>
-                    <div className="stat">
-                      <b>{data.voteLine.ballots}</b>
-                      <span>Voters</span>
-                    </div>
-                  </div>
-                  <Link to="/vote" className="btn btn-gold btn-sm btn-block mt-2">
-                    Use my votes
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <p className="muted mt-1">
-                    Log in to use your {data.voteLine.votesPerUser} votes on the open voting line.
-                  </p>
-                  <Link to="/login?next=%2Fvote" className="btn btn-gold btn-sm btn-block mt-2">
-                    Log in to vote
-                  </Link>
-                </>
-              )}
-            </div>
+        {data.activePolls?.length ? (
+          <div className="grid cols-3">
+            {data.activePolls.map((poll) => (
+              <PollCard poll={poll} key={poll.id} />
+            ))}
           </div>
         ) : (
-          <EmptyState title="Voting line is not ready yet">
-            The site owner can open it from the admin dashboard.
-          </EmptyState>
+          <EmptyState title="No active polls right now">New polls appear here as soon as an admin publishes them.</EmptyState>
         )}
       </section>
 
@@ -356,15 +312,15 @@ export default function Home() {
             Make your voice count
           </h2>
           <p className="muted mt-1" style={{ maxWidth: '52ch', marginInline: 'auto' }}>
-            Create a free account to use your votes on the open voting line, track your voting history and get notified
-            about new tasks and announcements.
+            Create a free account to vote in live polls, track your voting history and get notified about new tasks and
+            announcements.
           </p>
           <div className="row" style={{ justifyContent: 'center', marginTop: '1.4rem' }}>
             <Link to="/register" className="btn btn-gold">
               Join the BB20 community
             </Link>
-            <Link to="/vote" className="btn btn-ghost">
-              Open voting line
+            <Link to="/polls" className="btn btn-ghost">
+              Browse polls
             </Link>
           </div>
         </div>

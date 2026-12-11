@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS contestants (
   profession TEXT,
   team TEXT,
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','eliminated','winner')),
-  is_sample INTEGER NOT NULL DEFAULT 0,
+  is_sample INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -124,9 +124,7 @@ CREATE TABLE IF NOT EXISTS votes (
 CREATE INDEX IF NOT EXISTS idx_votes_poll ON votes(poll_id);
 CREATE INDEX IF NOT EXISTS idx_votes_option ON votes(option_id);
 CREATE INDEX IF NOT EXISTS idx_votes_user ON votes(user_id);
--- A voting line allows many votes per account, so no unique (poll,user,option) index exists.
--- Legacy databases may still carry the old one-vote index; drop it.
-DROP INDEX IF EXISTS idx_votes_unique;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_votes_unique ON votes(poll_id, user_id, option_id, bucket);
 
 -- One row per ballot: the database itself rejects a duplicate submission.
 CREATE TABLE IF NOT EXISTS poll_participation (
@@ -352,35 +350,61 @@ async function seed() {
       maintenance_mode: '0',
       maintenance_message: 'BB20 is getting a glamorous upgrade. Back shortly.',
       voting_enabled: '1',
-      voting_open: '1',
-      votes_per_user: '99',
       registration_enabled: '1',
       sample_notice:
-        'Sample data notice: tasks and news marked "Sample" are placeholders created by the site owner, not official Bigg Boss 20 announcements.',
+        'Sample data notice: contestant profiles, tasks and news below are placeholders created by the site owner. They are not confirmed Bigg Boss 20 contestants or official announcements.',
     };
     for (const [key, value] of Object.entries(defaults)) {
       run('INSERT INTO site_settings (key, value, updated_at) VALUES (?,?,?)', [key, value, ts]);
     }
   }
 
-  // Voting quota settings: one account gets a fixed number of votes in the open voting line.
-  if (setting('votes_per_user') === null) setSetting('votes_per_user', '99');
-  if (setting('voting_open') === null) setSetting('voting_open', '1');
-  if ((setting('sample_notice') || '').includes('contestant profiles')) {
-    setSetting(
-      'sample_notice',
-      'Sample data notice: tasks and news marked "Sample" are placeholders created by the site owner, not official Bigg Boss 20 announcements.'
-    );
+  const cCount = get('SELECT COUNT(*) AS c FROM contestants');
+  if (cCount && Number(cCount.c) === 0) {
+    const sample = [
+      ['Aanya Kapoor', 'aanya-kapoor', 27, 'Actor', 'Team Gold', 'active', 'Placeholder profile. Fiery, strategic and never short of a comeback line.'],
+      ['Rohan Malhotra', 'rohan-malhotra', 31, 'Fitness coach', 'Team Ember', 'active', 'Placeholder profile. Discipline-first competitor who thrives in physical tasks.'],
+      ['Ira Sethi', 'ira-sethi', 24, 'Content creator', 'Team Gold', 'active', 'Placeholder profile. Fast-talking entertainer with a huge fan following.'],
+      ['Kabir Rana', 'kabir-rana', 29, 'DJ & producer', 'Team Ember', 'active', 'Placeholder profile. Calm under pressure, plays the long game.'],
+      ['Meher Bhatt', 'meher-bhatt', 26, 'Theatre artist', 'Team Gold', 'active', 'Placeholder profile. Emotional storyteller who wins hearts in the confession room.'],
+      ['Dev Ahuja', 'dev-ahuja', 33, 'Chef', 'Team Ember', 'active', 'Placeholder profile. Keeps the house fed and the drama simmering.'],
+    ];
+    for (const [name, slug, age, profession, team, status, bio] of sample) {
+      run(
+        `INSERT INTO contestants (id,name,slug,image_url,bio,age,profession,team,status,is_sample,created_at,updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,1,?,?)`,
+        [newId(), name, slug, null, bio, age, profession, team, status, ts, ts]
+      );
+    }
   }
 
-  // No placeholder contestants are ever seeded. Any leftover placeholder rows (and the
-  // votes attached to them) are removed so rankings only ever reflect real contestants.
-  run('DELETE FROM contestants WHERE is_sample = 1');
-  run('DELETE FROM votes WHERE option_id IN (SELECT id FROM poll_options WHERE contestant_id IS NULL)');
-  run('DELETE FROM poll_options WHERE contestant_id IS NULL');
-
-  // Exactly one open voting line replaces the old multi-poll system.
-  ensureVoteLine();
+  const pCount = get('SELECT COUNT(*) AS c FROM polls');
+  if (pCount && Number(pCount.c) === 0) {
+    const pollId = newId();
+    const startsAt = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    const endsAt = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+    run(
+      `INSERT INTO polls (id,title,description,status,starts_at,ends_at,allow_multiple,max_choices,duplicate_rule,is_featured,created_by,created_at,updated_at)
+       VALUES (?,?,?,?,?,?,0,1,'once_per_user_per_day',1,NULL,?,?)`,
+      [
+        pollId,
+        'Who is your favourite contestant this week?',
+        'Sample poll created by the site owner. One vote per account per day. Results are real recorded votes.',
+        'active',
+        startsAt,
+        endsAt,
+        ts,
+        ts,
+      ]
+    );
+    const contestants = all('SELECT id, name FROM contestants ORDER BY created_at ASC');
+    contestants.forEach((c, i) => {
+      run(
+        'INSERT INTO poll_options (id,poll_id,contestant_id,label,sort_order,created_at) VALUES (?,?,?,?,?,?)',
+        [newId(), pollId, c.id, c.name, i, ts]
+      );
+    });
+  }
 
   const tCount = get('SELECT COUNT(*) AS c FROM tasks');
   if (tCount && Number(tCount.c) === 0) {
@@ -504,65 +528,9 @@ export function publicSettings() {
     maintenanceMode: map.maintenance_mode === '1',
     maintenanceMessage: map.maintenance_message || '',
     votingEnabled: map.voting_enabled !== '0',
-    votingOpen: map.voting_open !== '0',
-    votesPerUser: Math.max(1, Number(map.votes_per_user || 99)),
     registrationEnabled: map.registration_enabled !== '0',
     sampleNotice: map.sample_notice || '',
   };
-}
-
-/** The single open voting line every vote is recorded against. */
-export const VOTE_LINE_ID = 'voting-line';
-
-export function ensureVoteLine() {
-  const ts = nowIso();
-  const existing = get('SELECT id FROM polls WHERE id = ?', [VOTE_LINE_ID]);
-  if (!existing) {
-    run(
-      `INSERT INTO polls (id,title,description,status,starts_at,ends_at,allow_multiple,max_choices,duplicate_rule,is_featured,created_by,created_at,updated_at)
-       VALUES (?,?,?,'active',NULL,NULL,1,1,'once_per_user',1,NULL,?,?)`,
-      [
-        VOTE_LINE_ID,
-        'Voting Line',
-        'Voting lines are open. Every account gets a fixed number of votes to spread across the contestants.',
-        ts,
-        ts,
-      ]
-    );
-  }
-  syncVoteLineOptions();
-  return get('SELECT * FROM polls WHERE id = ?', [VOTE_LINE_ID]);
-}
-
-/** Keeps the voting-line ballot in sync with the real contestant list. */
-export function syncVoteLineOptions() {
-  const ts = nowIso();
-  const contestants = all('SELECT id, name FROM contestants ORDER BY created_at ASC');
-  const existing = all('SELECT id, contestant_id FROM poll_options WHERE poll_id = ?', [VOTE_LINE_ID]);
-  const byContestant = new Map(existing.filter((o) => o.contestant_id).map((o) => [o.contestant_id, o]));
-  const liveIds = new Set(contestants.map((c) => c.id));
-
-  contestants.forEach((c, index) => {
-    const option = byContestant.get(c.id);
-    if (option) {
-      run('UPDATE poll_options SET label = ?, sort_order = ? WHERE id = ?', [c.name, index, option.id]);
-    } else {
-      run('INSERT INTO poll_options (id,poll_id,contestant_id,label,sort_order,created_at) VALUES (?,?,?,?,?,?)', [
-        newId(),
-        VOTE_LINE_ID,
-        c.id,
-        c.name,
-        index,
-        ts,
-      ]);
-    }
-  });
-
-  for (const option of existing) {
-    if (!option.contestant_id || !liveIds.has(option.contestant_id)) {
-      run('DELETE FROM poll_options WHERE id = ?', [option.id]);
-    }
-  }
 }
 
 export { DB_FILE };

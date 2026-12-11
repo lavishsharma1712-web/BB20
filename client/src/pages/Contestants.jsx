@@ -187,22 +187,20 @@ export function ContestantDetail() {
           </Notice>
         </div>
         <div className="card">
-          <h3 className="card-title">Voting line</h3>
-          <p className="muted mt-1">
-            Every vote cast on the open voting line counts towards this contestant&apos;s total. Each account gets a fixed
-            number of votes in total.
-          </p>
-          <div className="stat-row mt-2">
-            <div className="stat">
-              <b>{c.votes}</b>
-              <span>Votes</span>
+          <h3 className="card-title">Polls featuring this contestant</h3>
+          {data.polls?.length ? (
+            <div className="stack mt-1">
+              {data.polls.map((p) => (
+                <Link to={`/polls/${p.id}`} key={p.id} className="mini-row">
+                  <span style={{ minWidth: 0 }}>{p.title}</span>
+                  <StatusBadge status={p.status} />
+                </Link>
+              ))}
             </div>
-            <div className="stat">
-              <b>#{c.rank ?? '—'}</b>
-              <span>Rank</span>
-            </div>
-          </div>
-          <Link to="/vote" className="btn btn-gold btn-sm btn-block mt-2">
+          ) : (
+            <p className="dim mt-1">No recorded votes in a published poll yet.</p>
+          )}
+          <Link to="/polls" className="btn btn-gold btn-sm btn-block mt-2">
             Go vote
           </Link>
         </div>

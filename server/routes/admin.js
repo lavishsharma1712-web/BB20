@@ -3,7 +3,7 @@
  * Nothing here is reachable by ordinary members.
  */
 import { Router } from 'express';
-import { all, get, run, transaction, newId, nowIso, setSetting, publicSettings, VOTE_LINE_ID, ensureVoteLine, syncVoteLineOptions } from '../db.js';
+import { all, get, run, transaction, newId, nowIso, setSetting } from '../db.js';
 import {
   requirePermission,
   hasPermission,
@@ -15,7 +15,7 @@ import {
 } from '../auth.js';
 import { errorResponse, slugify, str, bool, int, isoOrNull, pickAllowed, validateEmail, randomToken, sha256, hashIp } from '../util.js';
 import { buildLeaderboard, captureRankingSnapshot } from '../rankings.js';
-import { voteLineState } from './public.js';
+import { serializePoll } from './public.js';
 
 const router = Router();
 
@@ -34,18 +34,18 @@ router.use((req, res, next) => {
 router.get('/overview', (req, res) => {
   const count = (table, where = '') => Number(get(`SELECT COUNT(*) AS c FROM ${table} ${where}`)?.c || 0);
   const votesToday = count('votes', `WHERE created_at >= '${new Date(Date.now() - 86400000).toISOString()}'`);
-  const leaderboard = buildLeaderboard({ pollId: VOTE_LINE_ID });
-  const voteLine = voteLineState(null);
+  const leaderboard = buildLeaderboard();
   return res.json({
     stats: {
       users: count('users'),
       blockedUsers: count('users', 'WHERE is_blocked = 1'),
       contestants: count('contestants'),
+      sampleContestants: count('contestants', 'WHERE is_sample = 1'),
+      polls: count('polls'),
+      activePolls: count('polls', "WHERE status = 'active'"),
+      draftPolls: count('polls', "WHERE status = 'draft'"),
       votes: count('votes'),
       votesToday,
-      ballots: voteLine.ballots,
-      votesPerUser: voteLine.votesPerUser,
-      votingOpen: voteLine.open,
       announcements: count('announcements'),
       tasks: count('tasks'),
       admins: count('admin_roles'),
@@ -249,12 +249,11 @@ router.post('/contestants', requirePermission('contestants.manage'), (req, res) 
       str(req.body?.profession, 80),
       str(req.body?.team, 40),
       status,
-      0,
+      bool(req.body?.isSample) ? 1 : 0,
       ts,
       ts,
     ]
   );
-  syncVoteLineOptions();
   audit(req, 'contestant.create', 'contestant', id, { name });
   const row = get('SELECT * FROM contestants WHERE id = ?', [id]);
   return res.status(201).json({ contestant: serializeContestant(row) });
@@ -279,12 +278,11 @@ router.patch('/contestants/:id', requirePermission('contestants.manage'), (req, 
       req.body?.profession !== undefined ? str(req.body.profession, 80) : row.profession,
       req.body?.team !== undefined ? str(req.body.team, 40) : row.team,
       status,
-      0,
+      req.body?.isSample !== undefined ? (bool(req.body.isSample) ? 1 : 0) : row.is_sample,
       nowIso(),
       row.id,
     ]
   );
-  syncVoteLineOptions();
   audit(req, 'contestant.update', 'contestant', row.id, { name, status });
   return res.json({ contestant: serializeContestant(get('SELECT * FROM contestants WHERE id = ?', [row.id])) });
 });
@@ -303,57 +301,175 @@ router.delete('/contestants/:id', requirePermission('contestants.manage'), (req,
     );
   }
   run('DELETE FROM contestants WHERE id = ?', [row.id]);
-  syncVoteLineOptions();
   audit(req, 'contestant.delete', 'contestant', row.id, { name: row.name });
   return res.json({ ok: true });
 });
 
-/* -------------------------------- voting line ------------------------------- */
+/* ---------------------------------- polls ---------------------------------- */
 
-router.get('/vote-line', requirePermission('polls.manage'), (req, res) => {
-  const settings = publicSettings();
-  return res.json({
-    voteLine: voteLineState(null),
-    open: settings.votingOpen,
-    votesPerUser: settings.votesPerUser,
-  });
-});
-
-router.patch('/vote-line', requirePermission('polls.manage'), (req, res) => {
-  if (req.body?.open !== undefined) {
-    const open = bool(req.body.open);
-    setSetting('voting_open', open ? '1' : '0');
-    run('UPDATE polls SET status = ?, updated_at = ? WHERE id = ?', [open ? 'active' : 'closed', nowIso(), VOTE_LINE_ID]);
-    audit(req, open ? 'vote_line.open' : 'vote_line.close', 'poll', VOTE_LINE_ID, {});
-    if (open) {
-      notifyAll({
-        type: 'poll',
-        title: 'Voting lines are open',
-        body: 'Use your votes on the voting line now.',
-        link: '/vote',
-      });
+function replaceOptions(pollId, options) {
+  const existing = all('SELECT id FROM poll_options WHERE poll_id = ?', [pollId]);
+  const keep = new Set(options.filter((o) => o.id).map((o) => o.id));
+  for (const row of existing) {
+    if (!keep.has(row.id)) {
+      const used = get('SELECT COUNT(*) AS c FROM votes WHERE option_id = ?', [row.id]);
+      if (Number(used?.c || 0) > 0) {
+        throw Object.assign(new Error('A poll option with recorded votes cannot be removed.'), { status: 409 });
+      }
+      run('DELETE FROM poll_options WHERE id = ?', [row.id]);
     }
   }
-
-  if (req.body?.votesPerUser !== undefined) {
-    const quota = Math.min(1000, Math.max(1, int(req.body.votesPerUser, 99)));
-    setSetting('votes_per_user', quota);
-    audit(req, 'vote_line.quota', 'poll', VOTE_LINE_ID, { votesPerUser: quota });
-  }
-
-  const settings = publicSettings();
-  return res.json({
-    voteLine: voteLineState(null),
-    open: settings.votingOpen,
-    votesPerUser: settings.votesPerUser,
+  options.forEach((option, index) => {
+    const label = str(option.label, 120);
+    if (!label) throw Object.assign(new Error('Every option needs a label.'), { status: 400 });
+    const contestantId = option.contestantId ? String(option.contestantId) : null;
+    if (contestantId && !get('SELECT id FROM contestants WHERE id = ?', [contestantId])) {
+      throw Object.assign(new Error('Unknown contestant on a poll option.'), { status: 400 });
+    }
+    if (option.id && existing.some((e) => e.id === option.id)) {
+      run('UPDATE poll_options SET label = ?, contestant_id = ?, sort_order = ? WHERE id = ?', [
+        label,
+        contestantId,
+        index,
+        option.id,
+      ]);
+    } else {
+      run('INSERT INTO poll_options (id,poll_id,contestant_id,label,sort_order,created_at) VALUES (?,?,?,?,?,?)', [
+        newId(),
+        pollId,
+        contestantId,
+        label,
+        index,
+        nowIso(),
+      ]);
+    }
   });
+}
+
+router.get('/polls', (req, res) => {
+  const rows = all('SELECT * FROM polls ORDER BY created_at DESC');
+  return res.json({ polls: rows.map((p) => serializePoll(p, null)) });
 });
 
-router.post('/vote-line/sync', requirePermission('polls.manage'), (req, res) => {
-  ensureVoteLine();
-  syncVoteLineOptions();
-  audit(req, 'vote_line.sync', 'poll', VOTE_LINE_ID, {});
-  return res.json({ voteLine: voteLineState(null) });
+router.post('/polls', requirePermission('polls.manage'), (req, res) => {
+  const title = str(req.body?.title, 160);
+  if (!title) return errorResponse(res, 400, 'Poll title is required.');
+  const options = Array.isArray(req.body?.options) ? req.body.options : [];
+  if (options.length < 2) return errorResponse(res, 400, 'Add at least two options.');
+  const status = pickAllowed(req.body?.status, POLL_STATUSES, 'draft');
+  const allowMultiple = bool(req.body?.allowMultiple);
+  const maxChoices = allowMultiple ? Math.min(Math.max(int(req.body?.maxChoices, 1), 1), options.length) : 1;
+  const duplicateRule = pickAllowed(req.body?.duplicateRule, ['once_per_user', 'once_per_user_per_day'], 'once_per_user');
+
+  const id = newId();
+  const ts = nowIso();
+  try {
+    transaction(() => {
+      run(
+        `INSERT INTO polls (id,title,description,status,starts_at,ends_at,allow_multiple,max_choices,duplicate_rule,is_featured,created_by,created_at,updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [
+          id,
+          title,
+          str(req.body?.description, 1000),
+          status,
+          isoOrNull(req.body?.startsAt) || ts,
+          isoOrNull(req.body?.endsAt),
+          allowMultiple ? 1 : 0,
+          maxChoices,
+          duplicateRule,
+          bool(req.body?.isFeatured) ? 1 : 0,
+          req.user.id,
+          ts,
+          ts,
+        ]
+      );
+      replaceOptions(id, options);
+    });
+  } catch (err) {
+    return errorResponse(res, err.status || 500, err.message || 'Could not create the poll.');
+  }
+
+  audit(req, 'poll.create', 'poll', id, { title, status });
+  if (status === 'active') {
+    notifyAll({ type: 'poll', title: `New poll: ${title}`, body: 'Cast your vote now.', link: `/polls/${id}` });
+  }
+  return res.status(201).json({ poll: serializePoll(get('SELECT * FROM polls WHERE id = ?', [id]), null) });
+});
+
+router.patch('/polls/:id', requirePermission('polls.manage'), (req, res) => {
+  const poll = get('SELECT * FROM polls WHERE id = ?', [req.params.id]);
+  if (!poll) return errorResponse(res, 404, 'Poll not found.');
+  const title = req.body?.title !== undefined ? str(req.body.title, 160) : poll.title;
+  if (!title) return errorResponse(res, 400, 'Poll title is required.');
+  const allowMultiple = req.body?.allowMultiple !== undefined ? bool(req.body.allowMultiple) : Boolean(poll.allow_multiple);
+  const options = Array.isArray(req.body?.options) ? req.body.options : null;
+
+  try {
+    transaction(() => {
+      run(
+        `UPDATE polls SET title = ?, description = ?, starts_at = ?, ends_at = ?, allow_multiple = ?, max_choices = ?,
+                duplicate_rule = ?, is_featured = ?, updated_at = ? WHERE id = ?`,
+        [
+          title,
+          req.body?.description !== undefined ? str(req.body.description, 1000) : poll.description,
+          req.body?.startsAt !== undefined ? isoOrNull(req.body.startsAt) : poll.starts_at,
+          req.body?.endsAt !== undefined ? isoOrNull(req.body.endsAt) : poll.ends_at,
+          allowMultiple ? 1 : 0,
+          allowMultiple ? Math.min(Math.max(int(req.body?.maxChoices, poll.max_choices), 1), 20) : 1,
+          req.body?.duplicateRule !== undefined
+            ? pickAllowed(req.body.duplicateRule, ['once_per_user', 'once_per_user_per_day'], poll.duplicate_rule)
+            : poll.duplicate_rule,
+          req.body?.isFeatured !== undefined ? (bool(req.body.isFeatured) ? 1 : 0) : poll.is_featured,
+          nowIso(),
+          poll.id,
+        ]
+      );
+      if (options) {
+        if (options.length < 2) throw Object.assign(new Error('Add at least two options.'), { status: 400 });
+        replaceOptions(poll.id, options);
+      }
+    });
+  } catch (err) {
+    return errorResponse(res, err.status || 500, err.message || 'Could not update the poll.');
+  }
+  audit(req, 'poll.update', 'poll', poll.id, { title });
+  return res.json({ poll: serializePoll(get('SELECT * FROM polls WHERE id = ?', [poll.id]), null) });
+});
+
+router.post('/polls/:id/status', requirePermission('polls.manage'), (req, res) => {
+  const poll = get('SELECT * FROM polls WHERE id = ?', [req.params.id]);
+  if (!poll) return errorResponse(res, 404, 'Poll not found.');
+  const status = pickAllowed(req.body?.status, POLL_STATUSES, null);
+  if (!status) return errorResponse(res, 400, 'Choose draft, active or closed.');
+
+  run('UPDATE polls SET status = ?, updated_at = ? WHERE id = ?', [status, nowIso(), poll.id]);
+  audit(req, 'poll.status', 'poll', poll.id, { from: poll.status, to: status });
+  if (status === 'active') {
+    notifyAll({ type: 'poll', title: `Poll is live: ${poll.title}`, body: 'Voting is open.', link: `/polls/${poll.id}` });
+  }
+  if (status === 'closed') {
+    captureRankingSnapshot();
+    notifyAll({
+      type: 'poll',
+      title: `Poll closed: ${poll.title}`,
+      body: 'Final results are available now.',
+      link: `/polls/${poll.id}`,
+    });
+  }
+  return res.json({ poll: serializePoll(get('SELECT * FROM polls WHERE id = ?', [poll.id]), null) });
+});
+
+router.delete('/polls/:id', requirePermission('polls.manage'), (req, res) => {
+  const poll = get('SELECT * FROM polls WHERE id = ?', [req.params.id]);
+  if (!poll) return errorResponse(res, 404, 'Poll not found.');
+  const votes = get('SELECT COUNT(*) AS c FROM votes WHERE poll_id = ?', [poll.id]);
+  if (Number(votes?.c || 0) > 0) {
+    return errorResponse(res, 409, 'This poll already has recorded votes. Close it instead of deleting it.');
+  }
+  run('DELETE FROM polls WHERE id = ?', [poll.id]);
+  audit(req, 'poll.delete', 'poll', poll.id, { title: poll.title });
+  return res.json({ ok: true });
 });
 
 /* ----------------------------------- news ---------------------------------- */

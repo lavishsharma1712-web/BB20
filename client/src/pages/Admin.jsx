@@ -7,7 +7,7 @@ const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'users', label: 'Users' },
   { id: 'contestants', label: 'Contestants' },
-  { id: 'vote-line', label: 'Voting line' },
+  { id: 'polls', label: 'Polls' },
   { id: 'news', label: 'News' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'banners', label: 'Banners' },
@@ -54,10 +54,10 @@ function Overview() {
   const cards = [
     ['Members', s.users],
     ['Contestants', s.contestants],
-    ['Voters', s.ballots],
+    ['Polls', s.polls],
     ['Votes recorded', s.votes],
     ['Votes today', s.votesToday],
-    ['Votes per account', s.votesPerUser],
+    ['Active polls', s.activePolls],
     ['Announcements', s.announcements],
     ['Admins', s.admins],
   ];
@@ -395,142 +395,203 @@ function ContestantsAdmin() {
   );
 }
 
-/* ------------------------------- voting line ------------------------------- */
+/* ---------------------------------- polls ---------------------------------- */
 
-function VotingLineAdmin() {
-  const { data, error, reload } = useResource('/admin/vote-line');
+function PollsAdmin() {
+  const { data, error, reload } = useResource('/admin/polls');
+  const contestants = useResource('/admin/contestants');
   const { push } = useToast();
-  const [quota, setQuota] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({
+    title: '',
+    description: '',
+    status: 'draft',
+    allowMultiple: false,
+    duplicateRule: 'once_per_user',
+    endsAt: '',
+    isFeatured: false,
+    options: ['', ''],
+  });
 
-  useEffect(() => {
-    if (data) setQuota(String(data.votesPerUser));
-  }, [data]);
+  const setOption = (index, value) =>
+    setForm((f) => ({ ...f, options: f.options.map((o, i) => (i === index ? value : o)) }));
 
-  const patch = async (payload, message) => {
-    setBusy(true);
+  const submit = async (e) => {
+    e.preventDefault();
+    const options = form.options
+      .map((label, i) => {
+        const match = (contestants.data?.contestants || []).find((c) => c.name === label.trim());
+        return label.trim() ? { label: label.trim(), contestantId: match?.id || null, sortOrder: i } : null;
+      })
+      .filter(Boolean);
     try {
-      await api.patch('/admin/vote-line', payload);
-      push?.(message, 'success');
+      await api.post('/admin/polls', {
+        title: form.title,
+        description: form.description,
+        status: form.status,
+        allowMultiple: form.allowMultiple,
+        maxChoices: form.allowMultiple ? Math.min(3, options.length) : 1,
+        duplicateRule: form.duplicateRule,
+        endsAt: form.endsAt || null,
+        isFeatured: form.isFeatured,
+        options,
+      });
+      push('Poll created.', 'success');
+      setForm({ ...form, title: '', description: '', options: ['', ''] });
       reload();
     } catch (err) {
-      push?.(err.message, 'error');
-    } finally {
-      setBusy(false);
+      push(err.message, 'error');
     }
   };
 
-  const sync = async () => {
-    setBusy(true);
+  const setStatus = async (poll, status) => {
     try {
-      await api.post('/admin/vote-line/sync', {});
-      push?.('Voting line synced with the contestant list.', 'success');
+      await api.post(`/admin/polls/${poll.id}/status`, { status });
+      push(`Poll ${status}.`, 'success');
       reload();
     } catch (err) {
-      push?.(err.message, 'error');
-    } finally {
-      setBusy(false);
+      push(err.message, 'error');
+    }
+  };
+
+  const remove = async (poll) => {
+    if (!window.confirm(`Delete “${poll.title}”? Polls with votes cannot be deleted.`)) return;
+    try {
+      await api.del(`/admin/polls/${poll.id}`);
+      push('Poll deleted.', 'success');
+      reload();
+    } catch (err) {
+      push(err.message, 'error');
     }
   };
 
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!data) return <Spinner label="Loading the voting line…" />;
-
-  const line = data.voteLine;
 
   return (
-    <>
-      <div className="grid cols-2">
-        <div className="card">
-          <h3 className="card-title">Voting line status</h3>
-          <p className="muted mt-1">
-            There is one open voting line for the whole season. Members spread a fixed number of votes across active
-            contestants, and every vote is validated on the server.
-          </p>
-          <div className="row between mt-2">
-            <span className={`badge ${data.open ? 'badge-green' : 'badge-red'}`}>
-              {data.open ? 'Open for voting' : 'Closed'}
-            </span>
+    <div className="grid cols-2">
+      <div className="card">
+        <h3 className="card-title">Create poll</h3>
+        <form className="stack mt-1" onSubmit={submit}>
+          <label className="field">
+            <span>Title *</span>
+            <input required maxLength={160} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+          </label>
+          <label className="field">
+            <span>Description</span>
+            <textarea rows={2} maxLength={1000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          </label>
+          <div className="row" style={{ gap: 10 }}>
+            <label className="field" style={{ flex: 1 }}>
+              <span>Status</span>
+              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+                <option value="draft">Draft</option>
+                <option value="active">Active (open voting)</option>
+                <option value="closed">Closed</option>
+              </select>
+            </label>
+            <label className="field" style={{ flex: 1 }}>
+              <span>Duplicate rule</span>
+              <select value={form.duplicateRule} onChange={(e) => setForm({ ...form, duplicateRule: e.target.value })}>
+                <option value="once_per_user">One vote per member</option>
+                <option value="once_per_user_per_day">One vote per member per day</option>
+              </select>
+            </label>
+          </div>
+          <label className="field">
+            <span>Closes at (optional)</span>
+            <input type="datetime-local" value={form.endsAt} onChange={(e) => setForm({ ...form, endsAt: e.target.value })} />
+          </label>
+          <div>
+            <span className="field-label">Options (match a contestant name to link votes to rankings)</span>
+            {form.options.map((option, i) => (
+              <div className="row" key={i} style={{ gap: 6, marginBottom: 6 }}>
+                <input
+                  list="contestant-names"
+                  placeholder={`Option ${i + 1}`}
+                  value={option}
+                  onChange={(e) => setOption(i, e.target.value)}
+                />
+                {form.options.length > 2 ? (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => setForm((f) => ({ ...f, options: f.options.filter((_, idx) => idx !== i) }))}
+                  >
+                    ✕
+                  </button>
+                ) : null}
+              </div>
+            ))}
+            <datalist id="contestant-names">
+              {(contestants.data?.contestants || []).map((c) => (
+                <option key={c.id} value={c.name} />
+              ))}
+            </datalist>
             <button
               type="button"
-              className={`btn btn-sm ${data.open ? 'btn-danger' : 'btn-gold'}`}
-              disabled={busy}
-              onClick={() => patch({ open: !data.open }, data.open ? 'Voting line closed.' : 'Voting line opened.')}
+              className="btn btn-sm btn-ghost"
+              onClick={() => setForm((f) => ({ ...f, options: [...f.options, ''] }))}
             >
-              {data.open ? 'Close voting line' : 'Open voting line'}
+              + Add option
             </button>
           </div>
-        </div>
-
-        <div className="card">
-          <h3 className="card-title">Votes per account</h3>
-          <p className="muted mt-1">
-            How many votes each member can cast in total on this line. Existing votes are kept when you change it.
-          </p>
-          <form
-            className="row mt-2"
-            style={{ gap: 8, flexWrap: 'wrap' }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              patch({ votesPerUser: Number(quota) }, 'Vote quota updated.');
-            }}
-          >
+          <label className="check">
             <input
-              type="number"
-              min="1"
-              max="1000"
-              value={quota}
-              onChange={(e) => setQuota(e.target.value)}
-              aria-label="Votes per account"
-              style={{ maxWidth: 120 }}
+              type="checkbox"
+              checked={form.allowMultiple}
+              onChange={(e) => setForm({ ...form, allowMultiple: e.target.checked })}
             />
-            <button type="submit" className="btn btn-gold btn-sm" disabled={busy}>
-              Save quota
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={sync}>
-              Sync contestants
-            </button>
-          </form>
-        </div>
+            <span>Allow multiple choices</span>
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={form.isFeatured}
+              onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
+            />
+            <span>Feature on homepage</span>
+          </label>
+          <button className="btn btn-gold" type="submit">
+            Create poll
+          </button>
+        </form>
       </div>
 
-      <div className="card mt-2">
-        <div className="row between">
-          <h3 className="card-title">Recorded votes ({line.totalVotes})</h3>
-          <span className="dim">{line.ballots} voters</span>
-        </div>
-        {line.contestants.length ? (
-          <div className="table-wrap mt-2">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Contestant</th>
-                  <th>Status</th>
-                  <th>Votes</th>
-                  <th>Share</th>
-                </tr>
-              </thead>
-              <tbody>
-                {line.contestants.map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.rank}</td>
-                    <td>{c.name}</td>
-                    <td>
-                      <StatusBadge status={c.status} />
-                    </td>
-                    <td>{c.votes}</td>
-                    <td>{c.percentage}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <div className="card">
+        <h3 className="card-title">Polls ({data?.polls.length || 0})</h3>
+        {!data ? (
+          <Spinner />
+        ) : data.polls.length ? (
+          data.polls.map((p) => (
+            <div className="card" key={p.id} style={{ background: 'var(--surface)', marginBottom: 10 }}>
+              <div className="row between">
+                <b>{p.title}</b>
+                <StatusBadge status={p.status} />
+              </div>
+              <div className="dim" style={{ fontSize: '0.78rem' }}>
+                {p.options?.length || 0} options · {p.totalVotes ?? 0} votes ·{' '}
+                {p.duplicateRule === 'once_per_user_per_day' ? 'daily vote' : 'one vote'}
+              </div>
+              <div className="row mt-1" style={{ gap: 6, flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-sm" onClick={() => setStatus(p, 'active')}>
+                  Publish
+                </button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setStatus(p, 'closed')}>
+                  Close
+                </button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => setStatus(p, 'draft')}>
+                  Draft
+                </button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => remove(p)}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))
         ) : (
-          <EmptyState title="No contestants yet">Add contestants first, then sync the voting line.</EmptyState>
+          <EmptyState title="No polls yet" />
         )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -1007,8 +1068,8 @@ export default function Admin() {
         return <Users />;
       case 'contestants':
         return <ContestantsAdmin />;
-      case 'vote-line':
-        return <VotingLineAdmin />;
+      case 'polls':
+        return <PollsAdmin />;
       case 'news':
         return <NewsAdmin />;
       case 'tasks':

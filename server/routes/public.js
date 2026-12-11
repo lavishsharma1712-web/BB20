@@ -2,93 +2,75 @@
  * Public read APIs + authenticated voting and notifications.
  */
 import { Router } from 'express';
-import {
-  all,
-  get,
-  run,
-  transaction,
-  newId,
-  nowIso,
-  publicSettings,
-  VOTE_LINE_ID,
-  ensureVoteLine,
-  syncVoteLineOptions,
-} from '../db.js';
+import { all, get, run, transaction, newId, nowIso, publicSettings } from '../db.js';
 import { requireAuth, limiter, audit } from '../auth.js';
 import { hashIp, errorResponse, str } from '../util.js';
 import { buildLeaderboard } from '../rankings.js';
 
 const router = Router();
 
-/**
- * The single open voting line. Every account may cast up to `votes_per_user`
- * votes (default 99) across the real contestants. Counts are always read from
- * the votes table — nothing is generated client-side.
- */
-export function voteLineState(userId = null) {
-  ensureVoteLine();
-  const settings = publicSettings();
-  const poll = get('SELECT * FROM polls WHERE id = ?', [VOTE_LINE_ID]);
-  const votesPerUser = Math.max(1, Number(settings.votesPerUser || 99));
-  const used = userId
-    ? Number(get('SELECT COUNT(*) AS c FROM votes WHERE poll_id = ? AND user_id = ?', [VOTE_LINE_ID, userId])?.c || 0)
-    : 0;
-  const leaderboard = buildLeaderboard({ pollId: VOTE_LINE_ID });
-  const rankMap = new Map(leaderboard.rows.map((r) => [r.id, r]));
-  const counts = new Map(
-    all('SELECT option_id, COUNT(*) AS c FROM votes WHERE poll_id = ? GROUP BY option_id', [VOTE_LINE_ID]).map((r) => [
-      r.option_id,
-      Number(r.c),
-    ])
-  );
-  const totalVotes = [...counts.values()].reduce((sum, n) => sum + n, 0);
-  const myCounts = new Map();
-  if (userId) {
-    for (const row of all(
-      `SELECT o.contestant_id AS cid, COUNT(*) AS c
-         FROM votes v JOIN poll_options o ON o.id = v.option_id
-        WHERE v.poll_id = ? AND v.user_id = ?
-     GROUP BY o.contestant_id`,
-      [VOTE_LINE_ID, userId]
-    )) {
-      myCounts.set(row.cid, Number(row.c));
-    }
-  }
+function voteBucket(poll) {
+  return poll.duplicate_rule === 'once_per_user_per_day' ? new Date().toISOString().slice(0, 10) : 'all';
+}
 
+function pollIsOpen(poll) {
+  if (!poll || poll.status !== 'active') return false;
+  const now = nowIso();
+  if (poll.starts_at && poll.starts_at > now) return false;
+  if (poll.ends_at && poll.ends_at < now) return false;
+  return true;
+}
+
+export function serializePoll(poll, userId = null) {
   const options = all(
-    `SELECT o.id AS option_id, o.contestant_id, o.label, o.sort_order,
-            c.slug, c.image_url, c.status, c.profession, c.team
-       FROM poll_options o JOIN contestants c ON c.id = o.contestant_id
+    `SELECT o.id, o.label, o.contestant_id, c.slug AS contestant_slug, c.image_url AS contestant_image, c.status AS contestant_status
+       FROM poll_options o
+  LEFT JOIN contestants c ON c.id = o.contestant_id
       WHERE o.poll_id = ?
-   ORDER BY o.sort_order ASC`,
-    [VOTE_LINE_ID]
+   ORDER BY o.sort_order ASC, o.label ASC`,
+    [poll.id]
+  );
+  const counts = all('SELECT option_id, COUNT(*) AS c FROM votes WHERE poll_id = ? GROUP BY option_id', [poll.id]);
+  const countMap = new Map(counts.map((r) => [r.option_id, Number(r.c)]));
+  const totalVotes = counts.reduce((sum, r) => sum + Number(r.c), 0);
+
+  const bucket = voteBucket(poll);
+  const myVotes = userId
+    ? all('SELECT option_id FROM votes WHERE poll_id = ? AND user_id = ? AND bucket = ?', [poll.id, userId, bucket]).map(
+        (r) => r.option_id
+      )
+    : [];
+  const participantCount = Number(
+    get('SELECT COUNT(*) AS c FROM poll_participation WHERE poll_id = ?', [poll.id])?.c || 0
   );
 
   return {
-    id: VOTE_LINE_ID,
-    title: poll?.title || 'Voting Line',
-    description: poll?.description || '',
-    open: Boolean(settings.votingEnabled && settings.votingOpen),
-    votesPerUser,
-    used,
-    remaining: Math.max(0, votesPerUser - used),
+    id: poll.id,
+    title: poll.title,
+    description: poll.description,
+    status: poll.status,
+    startsAt: poll.starts_at,
+    endsAt: poll.ends_at,
+    allowMultiple: Boolean(poll.allow_multiple),
+    maxChoices: Number(poll.max_choices || 1),
+    duplicateRule: poll.duplicate_rule,
+    isFeatured: Boolean(poll.is_featured),
+    isOpen: pollIsOpen(poll),
     totalVotes,
-    ballots: Number(get('SELECT COUNT(DISTINCT user_id) AS c FROM votes WHERE poll_id = ?', [VOTE_LINE_ID])?.c || 0),
-    contestants: options.map((o) => {
-      const votes = counts.get(o.option_id) || 0;
+    participantCount,
+    myVotes,
+    hasVoted: myVotes.length > 0,
+    options: options.map((o) => {
+      const votes = countMap.get(o.id) || 0;
       return {
-        optionId: o.option_id,
-        id: o.contestant_id,
-        name: o.label,
-        slug: o.slug,
-        imageUrl: o.image_url,
-        status: o.status,
-        profession: o.profession,
-        team: o.team,
+        id: o.id,
+        label: o.label,
+        contestantId: o.contestant_id,
+        contestantSlug: o.contestant_slug,
+        contestantImage: o.contestant_image,
+        contestantStatus: o.contestant_status,
         votes,
         percentage: totalVotes > 0 ? Number(((votes / totalVotes) * 100).toFixed(1)) : 0,
-        rank: rankMap.get(o.contestant_id)?.rank ?? null,
-        myVotes: myCounts.get(o.contestant_id) || 0,
       };
     }),
   };
@@ -100,14 +82,13 @@ router.get('/settings', (req, res) => {
 
 router.get('/stats', (req, res) => {
   const count = (table, where = '') => Number(get(`SELECT COUNT(*) AS c FROM ${table} ${where}`)?.c || 0);
-  const voteLine = voteLineState(null);
   return res.json({
     stats: {
       members: count('users'),
       contestants: count('contestants'),
       votes: count('votes'),
-      votesPerUser: voteLine.votesPerUser,
-      votingOpen: voteLine.open,
+      polls: count('polls'),
+      openPolls: count('polls', "WHERE status = 'active'"),
       announcements: count('announcements', 'WHERE is_published = 1'),
     },
   });
@@ -116,8 +97,10 @@ router.get('/stats', (req, res) => {
 router.get('/home', (req, res) => {
   const settings = publicSettings();
   const banners = all('SELECT * FROM banners WHERE is_active = 1 ORDER BY sort_order ASC, created_at DESC LIMIT 5');
-  const leaderboard = buildLeaderboard({ pollId: VOTE_LINE_ID });
-  const voteLine = voteLineState(req.user?.id || null);
+  const leaderboard = buildLeaderboard();
+  const activePolls = all(
+    "SELECT * FROM polls WHERE status = 'active' ORDER BY is_featured DESC, created_at DESC LIMIT 3"
+  ).map((p) => serializePoll(p, req.user?.id || null));
   const announcements = all(
     'SELECT id,title,body,category,image_url,published_at,is_sample FROM announcements WHERE is_published = 1 ORDER BY published_at DESC LIMIT 3'
   );
@@ -139,7 +122,7 @@ router.get('/home', (req, res) => {
     featuredContestants: leaderboard.rows.slice(0, 6),
     leaderboard: leaderboard.rows.slice(0, 5),
     totalVotes: leaderboard.totalVotes,
-    voteLine,
+    activePolls,
     announcements: announcements.map((a) => ({
       id: a.id,
       title: a.title,
@@ -162,7 +145,7 @@ router.get('/home', (req, res) => {
       members: count('users'),
       contestants: count('contestants'),
       votes: count('votes'),
-      votesPerUser: voteLine.votesPerUser,
+      openPolls: Number(get("SELECT COUNT(*) AS c FROM polls WHERE status = 'active'")?.c || 0),
     },
   });
 });
@@ -248,66 +231,91 @@ router.get('/contestants/:slug', (req, res) => {
   });
 });
 
-/* -------------------------------- voting line ------------------------------- */
+/* ----------------------------------- polls ---------------------------------- */
 
-router.get('/vote-line', (req, res) => {
-  return res.json({ voteLine: voteLineState(req.user?.id || null) });
+router.get('/polls', (req, res) => {
+  const status = ['draft', 'active', 'closed'].includes(req.query.status) ? req.query.status : null;
+  const rows = all(
+    `SELECT * FROM polls
+      WHERE (? IS NULL OR status = ?)
+   ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'closed' THEN 1 ELSE 2 END, created_at DESC`,
+    [status, status]
+  ).filter((p) => p.status !== 'draft');
+  return res.json({ polls: rows.map((p) => serializePoll(p, req.user?.id || null)) });
 });
 
-router.post('/vote-line', requireAuth, limiter('vote', 60, 5 * 60 * 1000, (req) => req.user.id), (req, res) => {
+router.get('/polls/:id', (req, res) => {
+  const poll = get('SELECT * FROM polls WHERE id = ?', [req.params.id]);
+  if (!poll || poll.status === 'draft') return errorResponse(res, 404, 'Poll not found.');
+  return res.json({ poll: serializePoll(poll, req.user?.id || null) });
+});
+
+router.post('/polls/:id/vote', requireAuth, limiter('vote', 30, 5 * 60 * 1000, (req) => req.user.id), (req, res) => {
   const settings = publicSettings();
-  if (!settings.votingEnabled || !settings.votingOpen) {
-    return errorResponse(res, 403, 'Voting lines are currently closed by the site owner.');
+  if (!settings.votingEnabled) return errorResponse(res, 403, 'Voting is currently paused by the site owner.');
+
+  const poll = get('SELECT * FROM polls WHERE id = ?', [req.params.id]);
+  if (!poll || poll.status === 'draft') return errorResponse(res, 404, 'Poll not found.');
+  if (!pollIsOpen(poll)) return errorResponse(res, 409, 'This poll is closed. Results are final.');
+
+  const raw = req.body?.optionIds ?? (req.body?.optionId ? [req.body.optionId] : []);
+  const optionIds = [...new Set((Array.isArray(raw) ? raw : [raw]).map(String).filter(Boolean))];
+  if (!optionIds.length) return errorResponse(res, 400, 'Choose an option before voting.');
+
+  const pollOptions = all('SELECT id FROM poll_options WHERE poll_id = ?', [poll.id]).map((o) => o.id);
+  if (optionIds.some((id) => !pollOptions.includes(id))) {
+    return errorResponse(res, 400, 'One of the selected options does not belong to this poll.');
+  }
+  const maxChoices = poll.allow_multiple ? Math.max(1, Number(poll.max_choices || 1)) : 1;
+  if (optionIds.length > maxChoices) {
+    return errorResponse(res, 400, `This poll allows at most ${maxChoices} choice${maxChoices === 1 ? '' : 's'}.`);
   }
 
-  const contestantId = str(req.body?.contestantId, 60);
-  if (!contestantId) return errorResponse(res, 400, 'Choose a contestant before voting.');
-
-  const contestant = get('SELECT id, name, status FROM contestants WHERE id = ?', [contestantId]);
-  if (!contestant) return errorResponse(res, 404, 'Contestant not found.');
-  if (contestant.status !== 'active') {
-    return errorResponse(res, 409, 'This contestant is no longer active in the voting line.');
+  const bucket = voteBucket(poll);
+  const existing = get('SELECT 1 AS x FROM poll_participation WHERE poll_id = ? AND user_id = ? AND bucket = ?', [
+    poll.id,
+    req.user.id,
+    bucket,
+  ]);
+  if (existing) {
+    return errorResponse(
+      res,
+      409,
+      poll.duplicate_rule === 'once_per_user_per_day'
+        ? 'You have already voted in this poll today. Come back tomorrow.'
+        : 'You have already voted in this poll.',
+      { alreadyVoted: true }
+    );
   }
 
-  const votesPerUser = Math.max(1, Number(settings.votesPerUser || 99));
-  const used = Number(
-    get('SELECT COUNT(*) AS c FROM votes WHERE poll_id = ? AND user_id = ?', [VOTE_LINE_ID, req.user.id])?.c || 0
-  );
-  const remaining = Math.max(0, votesPerUser - used);
-  if (remaining === 0) {
-    return errorResponse(res, 409, `You have already used all ${votesPerUser} votes.`, { remaining: 0 });
-  }
-
-  const requested = Number(req.body?.count ?? 1);
-  const count = Math.min(remaining, Math.max(1, Number.isFinite(requested) ? Math.floor(requested) : 1));
-
-  ensureVoteLine();
-  syncVoteLineOptions();
-  const option = get('SELECT id FROM poll_options WHERE poll_id = ? AND contestant_id = ?', [VOTE_LINE_ID, contestantId]);
-  if (!option) return errorResponse(res, 409, 'This contestant is not on the current voting line yet.');
-
-  const ipHash = hashIp(req);
-  transaction(() => {
-    const ts = nowIso();
-    for (let i = 0; i < count; i += 1) {
-      run('INSERT INTO votes (id,poll_id,option_id,user_id,bucket,ip_hash,created_at) VALUES (?,?,?,?,?,?,?)', [
-        newId(),
-        VOTE_LINE_ID,
-        option.id,
+  try {
+    transaction(() => {
+      run('INSERT INTO poll_participation (poll_id,user_id,bucket,created_at) VALUES (?,?,?,?)', [
+        poll.id,
         req.user.id,
-        'all',
-        ipHash,
-        ts,
+        bucket,
+        nowIso(),
       ]);
-    }
-  });
+      const ipHash = hashIp(req);
+      for (const optionId of optionIds) {
+        run('INSERT INTO votes (id,poll_id,option_id,user_id,bucket,ip_hash,created_at) VALUES (?,?,?,?,?,?,?)', [
+          newId(),
+          poll.id,
+          optionId,
+          req.user.id,
+          bucket,
+          ipHash,
+          nowIso(),
+        ]);
+      }
+    });
+  } catch (err) {
+    return errorResponse(res, 409, 'Your vote could not be recorded because a ballot already exists for this poll.');
+  }
 
-  audit(req, 'vote_line.vote', 'contestant', contestantId, { count });
-  return res.status(201).json({
-    voteLine: voteLineState(req.user.id),
-    added: count,
-    message: `${count} vote${count === 1 ? '' : 's'} recorded for ${contestant.name}.`,
-  });
+  audit(req, 'poll.vote', 'poll', poll.id, { optionIds });
+  const fresh = get('SELECT * FROM polls WHERE id = ?', [poll.id]);
+  return res.status(201).json({ poll: serializePoll(fresh, req.user.id), message: 'Vote recorded.' });
 });
 
 /* -------------------------------- leaderboard ------------------------------- */

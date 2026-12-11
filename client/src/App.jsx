@@ -5,7 +5,7 @@ import { api } from './api.js';
 import { Avatar, Logo, Spinner, ThemeToggle, Toasts } from './ui.jsx';
 import Home from './pages/Home.jsx';
 import Contestants, { ContestantDetail } from './pages/Contestants.jsx';
-import Vote from './pages/Vote.jsx';
+import Polls, { PollDetail } from './pages/Polls.jsx';
 import Leaderboard from './pages/Leaderboard.jsx';
 import Tasks from './pages/Tasks.jsx';
 import News from './pages/News.jsx';
@@ -17,7 +17,7 @@ import Admin from './pages/Admin.jsx';
 const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/contestants', label: 'Contestants' },
-  { to: '/vote', label: 'Vote' },
+  { to: '/polls', label: 'Vote' },
   { to: '/leaderboard', label: 'Leaderboard' },
   { to: '/tasks', label: 'Tasks' },
   { to: '/news', label: 'News' },
@@ -180,7 +180,7 @@ function Footer() {
             <h4>Community</h4>
             <div className="footer-links">
               <Link to="/contestants">Contestants</Link>
-              <Link to="/vote">Voting line</Link>
+              <Link to="/polls">Vote in polls</Link>
               <Link to="/leaderboard">Leaderboard</Link>
               <Link to="/tasks">Tasks &amp; challenges</Link>
             </div>
@@ -276,8 +276,8 @@ function Shell() {
               <Route path="/" element={<Home />} />
               <Route path="/contestants" element={<Contestants />} />
               <Route path="/contestants/:slug" element={<ContestantDetail />} />
-              <Route path="/vote" element={<Vote />} />
-              <Route path="/polls" element={<Navigate to="/vote" replace />} />
+              <Route path="/polls" element={<Polls />} />
+              <Route path="/polls/:id" element={<PollDetail />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/news" element={<News />} />

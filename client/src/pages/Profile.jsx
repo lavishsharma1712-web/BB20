@@ -191,7 +191,7 @@ export default function Profile() {
         </div>
       ) : (
         <EmptyState title="No votes yet">
-          Head to the <Link to="/vote">voting line</Link> to cast your first vote.
+          Head to the <Link to="/polls">voting booth</Link> to cast your first verified vote.
         </EmptyState>
       )}
 

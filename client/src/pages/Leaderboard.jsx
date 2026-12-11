@@ -5,14 +5,21 @@ import { EmptyState, ErrorNote, PageHead, Spinner } from '../ui.jsx';
 
 export default function Leaderboard() {
   const [data, setData] = useState(null);
+  const [polls, setPolls] = useState([]);
+  const [pollId, setPollId] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    api.get('/polls').then((res) => setPolls(res.polls || [])).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     let alive = true;
     setLoading(true);
     const params = new URLSearchParams();
+    if (pollId) params.set('pollId', pollId);
     if (status) params.set('status', status);
     api
       .get(`/leaderboard${params.toString() ? `?${params}` : ''}`)
@@ -22,7 +29,7 @@ export default function Leaderboard() {
     return () => {
       alive = false;
     };
-  }, [status]);
+  }, [pollId, status]);
 
   if (error) return <ErrorNote>{error}</ErrorNote>;
 
@@ -31,12 +38,19 @@ export default function Leaderboard() {
   return (
     <>
       <PageHead eyebrow="Live standings" title="Leaderboard">
-        Rankings are computed from the recorded votes on the open voting line. No votes, totals or positions are
-        generated.
+        Rankings are computed from votes stored in the database. No votes, totals or positions are generated.
       </PageHead>
 
       <div className="toolbar">
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <select value={pollId} onChange={(e) => setPollId(e.target.value)} aria-label="Filter by poll" style={{ maxWidth: 280 }}>
+            <option value="">All polls (overall popularity)</option>
+            {polls.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+          </select>
           <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status" style={{ maxWidth: 190 }}>
             <option value="">Any status</option>
             <option value="active">Active only</option>
@@ -44,7 +58,7 @@ export default function Leaderboard() {
             <option value="winner">Winner</option>
           </select>
         </div>
-        <span className="dim">{data ? `${data.totalVotes} votes counted` : ''}</span>
+        <span className="dim">{data ? `${data.totalVotes} verified votes counted` : ''}</span>
       </div>
 
       {loading && !rows.length ? <Spinner label="Counting ballots…" /> : null}
