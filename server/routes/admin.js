@@ -819,7 +819,10 @@ router.get('/roles', (req, res) => {
 
 router.get('/videos', requirePermission('videos.manage'), (req, res) => {
   const rows = all('SELECT * FROM videos ORDER BY is_live DESC, sort_order ASC, created_at DESC');
-  return res.json({ videos: rows.map(serializeVideo), providers: VIDEO_PROVIDERS });
+  return res.json({
+    videos: rows.map((row) => ({ ...serializeVideo(row), isPublished: Boolean(row.is_published) })),
+    providers: VIDEO_PROVIDERS,
+  });
 });
 
 function readVideoPayload(req, existing) {
