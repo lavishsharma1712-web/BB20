@@ -17,6 +17,7 @@ const PERMISSIONS = {
     'polls.manage',
     'news.manage',
     'tasks.manage',
+    'videos.manage',
     'banners.manage',
     'users.manage',
     'notifications.manage',
@@ -24,7 +25,7 @@ const PERMISSIONS = {
     'audit.read',
     'export.data',
   ],
-  moderator: ['contestants.manage', 'polls.manage', 'tasks.manage', 'notifications.manage', 'uploads.manage'],
+  moderator: ['contestants.manage', 'polls.manage', 'tasks.manage', 'videos.manage', 'notifications.manage', 'uploads.manage'],
   editor: ['news.manage', 'banners.manage', 'uploads.manage'],
 };
 
