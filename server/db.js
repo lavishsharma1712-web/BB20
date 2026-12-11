@@ -341,18 +341,19 @@ async function seed() {
   if (!settingCount || Number(settingCount.c) === 0) {
     const defaults = {
       site_title: 'BB20',
-      site_tagline: 'The unofficial Bigg Boss 20 fan arena',
+      site_tagline: 'The Bigg Boss 20 fan arena',
       hero_title: 'Bigg Boss 20 — Fan Arena',
       hero_subtitle:
-        'Vote for your favourite contestant, track live rankings and follow every task. An unofficial fan community: nothing here is official Bigg Boss 20 confirmation.',
-      countdown_label: 'Season countdown',
-      countdown_target: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString(),
+        'Vote for your favourite contestant, track live rankings and follow every task. A community built by fans, for fans.',
+      countdown_label: 'Finale countdown',
+      // Season timer is pinned to the finale: 20 December 2026, 9:00 PM IST.
+      countdown_target: '2026-12-20T15:30:00.000Z',
       maintenance_mode: '0',
       maintenance_message: 'BB20 is getting a glamorous upgrade. Back shortly.',
       voting_enabled: '1',
       registration_enabled: '1',
       sample_notice:
-        'Sample data notice: tasks and news marked "Sample" are placeholders created by the site owner, not official Bigg Boss 20 announcements.',
+        'Sample data notice: tasks and news marked "Sample" are placeholders created by the site owner, not broadcaster announcements.',
     };
     for (const [key, value] of Object.entries(defaults)) {
       run('INSERT INTO site_settings (key, value, updated_at) VALUES (?,?,?)', [key, value, ts]);
@@ -433,7 +434,7 @@ async function seed() {
   const aCount = get('SELECT COUNT(*) AS c FROM announcements');
   if (aCount && Number(aCount.c) === 0) {
     const news = [
-      ['Welcome to the BB20 fan arena', 'This is a sample announcement. Replace it from the admin dashboard with real community updates. Fan-run, unofficial, and built for voting.', 'Announcement'],
+      ['Welcome to the BB20 fan arena', 'This is a sample announcement. Replace it from the admin dashboard with real community updates. Fan-run and built for voting.', 'Announcement'],
       ['How voting works', 'Every poll is stored in the database and validated on the server. One ballot per account per poll (or per day, depending on the poll rules). No fake votes are ever generated.', 'Guide'],
       ['Sample weekly recap', 'A placeholder recap card so the news feed layout is visible. Admins can publish, edit and unpublish news at any time.', 'Recap'],
     ];
