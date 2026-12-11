@@ -25,7 +25,7 @@ function Hero({ data }) {
     <section className="hero">
       <div className="hero-grid">
         <div>
-          <div className="eyebrow">Unofficial fan arena · Season 20</div>
+          <div className="eyebrow">Fan arena · Season 20</div>
           <h1>
             {settings.heroTitle?.split('—')[0]}
             <br />
@@ -238,8 +238,7 @@ export default function Home() {
           <div className="card">
             <Countdown target={data.settings?.countdownTarget} label={data.settings?.countdownLabel} />
             <p className="dim mt-2">
-              Countdown target is configured by the site owner. It is a community event timer, not an official broadcast
-              schedule.
+              Counting down to the 20 December finale. The site team can change this timer from the admin dashboard.
             </p>
           </div>
           <div className="card">
