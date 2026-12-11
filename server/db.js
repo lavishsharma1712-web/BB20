@@ -360,27 +360,48 @@ async function seed() {
     }
   }
 
-  // Sample contestants are seeded once so the directory, leaderboard and polls are never empty.
-  // They are clearly marked as placeholders (is_sample = 1) with "Placeholder profile" bios and
-  // admins can edit or delete them. Insertion only happens when the table is empty, so admin
-  // changes are never overwritten on restart. Never present these as confirmed contestants.
-  const cCount = get('SELECT COUNT(*) AS c FROM contestants');
-  if (cCount && Number(cCount.c) === 0) {
-    const samples = [
-      ['Aanya Kapoor', 'aanya-kapoor', 27, 'Actor', 'Team Gold', 'active', 'Placeholder profile. Fiery, strategic and never short of a comeback line.'],
-      ['Rohan Malhotra', 'rohan-malhotra', 31, 'Fitness coach', 'Team Ember', 'active', 'Placeholder profile. Discipline-first competitor who thrives in physical tasks.'],
-      ['Ira Sethi', 'ira-sethi', 24, 'Content creator', 'Team Gold', 'active', 'Placeholder profile. Fast-talking entertainer with a huge fan following.'],
-      ['Kabir Rana', 'kabir-rana', 29, 'DJ & producer', 'Team Ember', 'active', 'Placeholder profile. Calm under pressure, plays the long game.'],
-      ['Meher Bhatt', 'meher-bhatt', 26, 'Theatre artist', 'Team Gold', 'active', 'Placeholder profile. Emotional storyteller who wins hearts in the confession room.'],
-      ['Dev Ahuja', 'dev-ahuja', 33, 'Chef', 'Team Ember', 'active', 'Placeholder profile. Keeps the house fed and the drama simmering.'],
-    ];
-    for (const [name, slug, age, profession, team, status, bio] of samples) {
+  // Season 20 roster supplied by the site owner: 7 house members (Top 7) and 11 evicted
+  // contestants. Bump ROSTER_VERSION whenever the roster changes so existing databases are
+  // reconciled too: old placeholder rows (is_sample = 1) and the auto-created poll are removed,
+  // then the roster is inserted. Rows an admin adds or edits (is_sample = 0) are never deleted.
+  const ROSTER_VERSION = 'season20-roster-2026-12-11';
+  const roster = [
+    ['Qazi Touqeer', 'qazi-touqeer', 'active', 'Ghar mein maujood — Top 7.'],
+    ['ScoutOP (Tanmay Singh)', 'scoutop-tanmay-singh', 'active', 'Ghar mein maujood — Top 7.'],
+    ['Kushal Tanwar (Gullu)', 'kushal-tanwar-gullu', 'active', 'Ghar mein maujood — Top 7.'],
+    ['Yung DSA (Harsh Vijay Machare)', 'yung-dsa-harsh-vijay-machare', 'active', 'Ghar mein maujood — Top 7.'],
+    ['Amrapali Dubey', 'amrapali-dubey', 'active', 'Ghar mein maujood — Top 7.'],
+    ['Arishfa Khan', 'arishfa-khan', 'active', 'Ghar mein maujood — Top 7.'],
+    ['Kanika Mann', 'kanika-mann', 'active', 'Ghar mein maujood — Top 7.'],
+    ['Uditi Singh', 'uditi-singh', 'eliminated', 'Bahar ho chuke — evicted from the house.'],
+    ['Mahhi Vij', 'mahhi-vij', 'eliminated', 'Bahar ho chuke — evicted from the house.'],
+    ['Love Gill', 'love-gill', 'eliminated', 'Bahar ho chuke — evicted from the house.'],
+    ['Manish Goel', 'manish-goel', 'eliminated', 'Bahar ho chuke — evicted from the house.'],
+    ['Aasif Khan', 'aasif-khan', 'eliminated', 'Bahar ho chuke — evicted from the house.'],
+    ['MC Mary Kom', 'mc-mary-kom', 'eliminated', 'Bahar ho chuke — evicted from the house.'],
+    ['Aman Gandhi', 'aman-gandhi', 'eliminated', 'Bahar ho chuke — evicted from the house.'],
+    ['Nakul Dhull', 'nakul-dhull', 'eliminated', 'Bahar ho chuke — evicted from the house.'],
+    ['Rhiti Tiwari', 'rhiti-tiwari', 'eliminated', 'Bahar ho chuke — evicted from the house.'],
+    ['Isha Rikhi', 'isha-rikhi', 'eliminated', 'Bahar ho chuke — evicted from the house.'],
+    ['Rohed Khan', 'rohed-khan', 'eliminated', 'Bahar ho chuke — evicted from the house.'],
+  ];
+
+  const rosterRow = get("SELECT value FROM site_settings WHERE key = 'contestant_roster_version'");
+  const rosterVersion = rosterRow ? rosterRow.value : '';
+  if (rosterVersion !== ROSTER_VERSION) {
+    run('DELETE FROM contestants WHERE is_sample = 1');
+    // Only the auto-created poll (created_by IS NULL) is rebuilt; admin-created polls keep their
+    // options and votes. Deleting it cascades to its options, votes and participation rows.
+    run('DELETE FROM polls WHERE created_by IS NULL');
+    for (const [name, slug, status, bio] of roster) {
       run(
         `INSERT INTO contestants (id,name,slug,image_url,bio,age,profession,team,status,is_sample,created_at,updated_at)
-         VALUES (?,?,?,NULL,?,?,?,?,?,1,?,?)`,
-        [newId(), name, slug, bio, age, profession, team, status, ts, ts]
+         VALUES (?,?,?,NULL,?,NULL,NULL,NULL,?,0,?,?)
+         ON CONFLICT(slug) DO UPDATE SET name = excluded.name, status = excluded.status, updated_at = excluded.updated_at`,
+        [newId(), name, slug, bio, status, ts, ts]
       );
     }
+    setSetting('contestant_roster_version', ROSTER_VERSION);
   }
   // Only prune options that point at a contestant which no longer exists. Label-only options
   // (contestant_id IS NULL) are the normal case for fan polls and must never be deleted here —
@@ -398,7 +419,8 @@ async function seed() {
   );
 
   const pCount = get('SELECT COUNT(*) AS c FROM polls');
-  const realContestants = all('SELECT id, name FROM contestants ORDER BY created_at ASC');
+  // Only house members can be voted for, so evicted contestants never appear as poll options.
+  const realContestants = all("SELECT id, name FROM contestants WHERE status = 'active' ORDER BY created_at ASC");
   if (pCount && Number(pCount.c) === 0 && realContestants.length > 0) {
     const pollId = newId();
     const startsAt = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
