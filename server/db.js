@@ -360,9 +360,28 @@ async function seed() {
     }
   }
 
-  // No placeholder contestants are ever seeded. Leftover placeholder rows are removed so the
-  // directory and rankings only ever reflect contestants an admin actually added.
-  run('DELETE FROM contestants WHERE is_sample = 1');
+  // Sample contestants are seeded once so the directory, leaderboard and polls are never empty.
+  // They are clearly marked as placeholders (is_sample = 1) with "Placeholder profile" bios and
+  // admins can edit or delete them. Insertion only happens when the table is empty, so admin
+  // changes are never overwritten on restart. Never present these as confirmed contestants.
+  const cCount = get('SELECT COUNT(*) AS c FROM contestants');
+  if (cCount && Number(cCount.c) === 0) {
+    const samples = [
+      ['Aanya Kapoor', 'aanya-kapoor', 27, 'Actor', 'Team Gold', 'active', 'Placeholder profile. Fiery, strategic and never short of a comeback line.'],
+      ['Rohan Malhotra', 'rohan-malhotra', 31, 'Fitness coach', 'Team Ember', 'active', 'Placeholder profile. Discipline-first competitor who thrives in physical tasks.'],
+      ['Ira Sethi', 'ira-sethi', 24, 'Content creator', 'Team Gold', 'active', 'Placeholder profile. Fast-talking entertainer with a huge fan following.'],
+      ['Kabir Rana', 'kabir-rana', 29, 'DJ & producer', 'Team Ember', 'active', 'Placeholder profile. Calm under pressure, plays the long game.'],
+      ['Meher Bhatt', 'meher-bhatt', 26, 'Theatre artist', 'Team Gold', 'active', 'Placeholder profile. Emotional storyteller who wins hearts in the confession room.'],
+      ['Dev Ahuja', 'dev-ahuja', 33, 'Chef', 'Team Ember', 'active', 'Placeholder profile. Keeps the house fed and the drama simmering.'],
+    ];
+    for (const [name, slug, age, profession, team, status, bio] of samples) {
+      run(
+        `INSERT INTO contestants (id,name,slug,image_url,bio,age,profession,team,status,is_sample,created_at,updated_at)
+         VALUES (?,?,?,NULL,?,?,?,?,?,1,?,?)`,
+        [newId(), name, slug, bio, age, profession, team, status, ts, ts]
+      );
+    }
+  }
   // Only prune options that point at a contestant which no longer exists. Label-only options
   // (contestant_id IS NULL) are the normal case for fan polls and must never be deleted here —
   // doing so wiped every option of every poll on each restart and left polls unvotable.
