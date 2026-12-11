@@ -248,91 +248,66 @@ router.get('/contestants/:slug', (req, res) => {
   });
 });
 
-/* ----------------------------------- polls ---------------------------------- */
+/* -------------------------------- voting line ------------------------------- */
 
-router.get('/polls', (req, res) => {
-  const status = ['draft', 'active', 'closed'].includes(req.query.status) ? req.query.status : null;
-  const rows = all(
-    `SELECT * FROM polls
-      WHERE (? IS NULL OR status = ?)
-   ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'closed' THEN 1 ELSE 2 END, created_at DESC`,
-    [status, status]
-  ).filter((p) => p.status !== 'draft');
-  return res.json({ polls: rows.map((p) => serializePoll(p, req.user?.id || null)) });
+router.get('/vote-line', (req, res) => {
+  return res.json({ voteLine: voteLineState(req.user?.id || null) });
 });
 
-router.get('/polls/:id', (req, res) => {
-  const poll = get('SELECT * FROM polls WHERE id = ?', [req.params.id]);
-  if (!poll || poll.status === 'draft') return errorResponse(res, 404, 'Poll not found.');
-  return res.json({ poll: serializePoll(poll, req.user?.id || null) });
-});
-
-router.post('/polls/:id/vote', requireAuth, limiter('vote', 30, 5 * 60 * 1000, (req) => req.user.id), (req, res) => {
+router.post('/vote-line', requireAuth, limiter('vote', 60, 5 * 60 * 1000, (req) => req.user.id), (req, res) => {
   const settings = publicSettings();
-  if (!settings.votingEnabled) return errorResponse(res, 403, 'Voting is currently paused by the site owner.');
-
-  const poll = get('SELECT * FROM polls WHERE id = ?', [req.params.id]);
-  if (!poll || poll.status === 'draft') return errorResponse(res, 404, 'Poll not found.');
-  if (!pollIsOpen(poll)) return errorResponse(res, 409, 'This poll is closed. Results are final.');
-
-  const raw = req.body?.optionIds ?? (req.body?.optionId ? [req.body.optionId] : []);
-  const optionIds = [...new Set((Array.isArray(raw) ? raw : [raw]).map(String).filter(Boolean))];
-  if (!optionIds.length) return errorResponse(res, 400, 'Choose an option before voting.');
-
-  const pollOptions = all('SELECT id FROM poll_options WHERE poll_id = ?', [poll.id]).map((o) => o.id);
-  if (optionIds.some((id) => !pollOptions.includes(id))) {
-    return errorResponse(res, 400, 'One of the selected options does not belong to this poll.');
-  }
-  const maxChoices = poll.allow_multiple ? Math.max(1, Number(poll.max_choices || 1)) : 1;
-  if (optionIds.length > maxChoices) {
-    return errorResponse(res, 400, `This poll allows at most ${maxChoices} choice${maxChoices === 1 ? '' : 's'}.`);
+  if (!settings.votingEnabled || !settings.votingOpen) {
+    return errorResponse(res, 403, 'Voting lines are currently closed by the site owner.');
   }
 
-  const bucket = voteBucket(poll);
-  const existing = get('SELECT 1 AS x FROM poll_participation WHERE poll_id = ? AND user_id = ? AND bucket = ?', [
-    poll.id,
-    req.user.id,
-    bucket,
-  ]);
-  if (existing) {
-    return errorResponse(
-      res,
-      409,
-      poll.duplicate_rule === 'once_per_user_per_day'
-        ? 'You have already voted in this poll today. Come back tomorrow.'
-        : 'You have already voted in this poll.',
-      { alreadyVoted: true }
-    );
+  const contestantId = str(req.body?.contestantId, 60);
+  if (!contestantId) return errorResponse(res, 400, 'Choose a contestant before voting.');
+
+  const contestant = get('SELECT id, name, status FROM contestants WHERE id = ?', [contestantId]);
+  if (!contestant) return errorResponse(res, 404, 'Contestant not found.');
+  if (contestant.status !== 'active') {
+    return errorResponse(res, 409, 'This contestant is no longer active in the voting line.');
   }
 
-  try {
-    transaction(() => {
-      run('INSERT INTO poll_participation (poll_id,user_id,bucket,created_at) VALUES (?,?,?,?)', [
-        poll.id,
+  const votesPerUser = Math.max(1, Number(settings.votesPerUser || 99));
+  const used = Number(
+    get('SELECT COUNT(*) AS c FROM votes WHERE poll_id = ? AND user_id = ?', [VOTE_LINE_ID, req.user.id])?.c || 0
+  );
+  const remaining = Math.max(0, votesPerUser - used);
+  if (remaining === 0) {
+    return errorResponse(res, 409, `You have already used all ${votesPerUser} votes.`, { remaining: 0 });
+  }
+
+  const requested = Number(req.body?.count ?? 1);
+  const count = Math.min(remaining, Math.max(1, Number.isFinite(requested) ? Math.floor(requested) : 1));
+
+  ensureVoteLine();
+  syncVoteLineOptions();
+  const option = get('SELECT id FROM poll_options WHERE poll_id = ? AND contestant_id = ?', [VOTE_LINE_ID, contestantId]);
+  if (!option) return errorResponse(res, 409, 'This contestant is not on the current voting line yet.');
+
+  const ipHash = hashIp(req);
+  transaction(() => {
+    const ts = nowIso();
+    for (let i = 0; i < count; i += 1) {
+      run('INSERT INTO votes (id,poll_id,option_id,user_id,bucket,ip_hash,created_at) VALUES (?,?,?,?,?,?,?)', [
+        newId(),
+        VOTE_LINE_ID,
+        option.id,
         req.user.id,
-        bucket,
-        nowIso(),
+        'all',
+        ipHash,
+        ts,
       ]);
-      const ipHash = hashIp(req);
-      for (const optionId of optionIds) {
-        run('INSERT INTO votes (id,poll_id,option_id,user_id,bucket,ip_hash,created_at) VALUES (?,?,?,?,?,?,?)', [
-          newId(),
-          poll.id,
-          optionId,
-          req.user.id,
-          bucket,
-          ipHash,
-          nowIso(),
-        ]);
-      }
-    });
-  } catch (err) {
-    return errorResponse(res, 409, 'Your vote could not be recorded because a ballot already exists for this poll.');
-  }
+    }
+  });
 
-  audit(req, 'poll.vote', 'poll', poll.id, { optionIds });
-  const fresh = get('SELECT * FROM polls WHERE id = ?', [poll.id]);
-  return res.status(201).json({ poll: serializePoll(fresh, req.user.id), message: 'Vote recorded.' });
+  audit(req, 'vote_line.vote', 'contestant', contestantId, { count });
+  return res.status(201).json({
+    voteLine: voteLineState(req.user.id),
+    added: count,
+    message: `${count} vote${count === 1 ? '' : 's'} recorded for ${contestant.name}.`,
+  });
 });
 
 /* -------------------------------- leaderboard ------------------------------- */
