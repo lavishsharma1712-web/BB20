@@ -163,6 +163,27 @@ CREATE TABLE IF NOT EXISTS announcements (
 );
 CREATE INDEX IF NOT EXISTS idx_announcements_published ON announcements(is_published, published_at);
 
+-- Owner-curated video embeds (VIDEOS / 24x7). Only provider + video key are stored;
+-- embed_url is derived server-side so the row can never hold arbitrary markup.
+CREATE TABLE IF NOT EXISTS videos (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT,
+  provider TEXT NOT NULL CHECK (provider IN ('youtube','dailymotion','vimeo')),
+  video_key TEXT NOT NULL,
+  embed_url TEXT NOT NULL,
+  thumbnail_url TEXT,
+  category TEXT NOT NULL DEFAULT 'Highlights',
+  is_live INTEGER NOT NULL DEFAULT 0,
+  is_published INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_by TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_videos_published ON videos(is_published, sort_order);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_videos_unique_key ON videos(provider, video_key);
+
 CREATE TABLE IF NOT EXISTS notifications (
   id TEXT PRIMARY KEY,
   user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
