@@ -80,8 +80,10 @@ try {
     res.writeHead(200, { 'content-type': 'video/webm', 'content-length': clip.length, 'accept-ranges': 'bytes' });
     res.end(clip);
   });
-  await new Promise((resolve) => clipServer.listen(0, '127.0.0.1', resolve));
-  const fileUrl = `http://127.0.0.1:${clipServer.address().port}/clip.webm`;
+  // Fixture server for the sample clip. It binds every interface (never localhost)
+  // because the deployed app must stay reachable from the platform proxy.
+  await new Promise((resolve) => clipServer.listen(0, '0.0.0.0', resolve));
+  const fileUrl = `http://localhost:${clipServer.address().port}/clip.webm`;
 
   server = spawn(process.execPath, ['server/index.js'], {
     env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, NODE_ENV: 'production' },
