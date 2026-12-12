@@ -169,7 +169,7 @@ CREATE TABLE IF NOT EXISTS videos (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
   description TEXT,
-  provider TEXT NOT NULL CHECK (provider IN ('youtube','dailymotion','vimeo')),
+  provider TEXT NOT NULL,
   video_key TEXT NOT NULL,
   embed_url TEXT NOT NULL,
   thumbnail_url TEXT,
@@ -345,6 +345,37 @@ export async function initDb() {
 
   db = buffer && buffer.length ? new SQL.Database(buffer) : new SQL.Database();
   db.run(SCHEMA);
+
+  // Migration: the first videos table restricted providers with a CHECK constraint.
+  // Direct video files and the newer sites (Facebook, Instagram, X, Twitch, Streamable)
+  // need the wider list, so rebuild that table without the constraint, keeping every row.
+  const videosTable = get("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'videos'");
+  if (videosTable && /CHECK\s*\(\s*provider IN/i.test(videosTable.sql || '')) {
+    run(`CREATE TABLE videos_rebuild (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT,
+      provider TEXT NOT NULL,
+      video_key TEXT NOT NULL,
+      embed_url TEXT NOT NULL,
+      thumbnail_url TEXT,
+      category TEXT NOT NULL DEFAULT 'Highlights',
+      is_live INTEGER NOT NULL DEFAULT 0,
+      is_published INTEGER NOT NULL DEFAULT 1,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_by TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`);
+    run(`INSERT INTO videos_rebuild
+           (id,title,description,provider,video_key,embed_url,thumbnail_url,category,is_live,is_published,sort_order,created_by,created_at,updated_at)
+         SELECT id,title,description,provider,video_key,embed_url,thumbnail_url,category,is_live,is_published,sort_order,created_by,created_at,updated_at
+         FROM videos`);
+    run('DROP TABLE videos');
+    run('ALTER TABLE videos_rebuild RENAME TO videos');
+    run('CREATE INDEX IF NOT EXISTS idx_videos_published ON videos(is_published, sort_order)');
+    run('CREATE UNIQUE INDEX IF NOT EXISTS idx_videos_unique_key ON videos(provider, video_key)');
+  }
   persistNow();
   await seed();
   return db;

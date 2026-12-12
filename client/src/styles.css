@@ -1599,7 +1599,8 @@ html[data-theme='light'] .alert-ok {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
-.video-frame iframe {
+.video-frame iframe,
+.video-frame video {
   position: absolute;
   inset: 0;
   width: 100%;

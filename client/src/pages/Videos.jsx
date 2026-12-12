@@ -4,26 +4,56 @@ import { api, formatDate } from '../api.js';
 import { Badge, EmptyState, ErrorNote, PageHead, SectionHead, Spinner } from '../ui.jsx';
 import { useAuth } from '../store.jsx';
 
-const PROVIDER_LABEL = { youtube: 'YouTube', dailymotion: 'Dailymotion', vimeo: 'Vimeo' };
+const PROVIDER_LABEL = {
+  youtube: 'YouTube',
+  dailymotion: 'Dailymotion',
+  vimeo: 'Vimeo',
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  x: 'X',
+  twitch: 'Twitch',
+  streamable: 'Streamable',
+  file: 'Video file',
+};
 
-function withAutoplay(embedUrl, autoplay) {
-  if (!embedUrl) return '';
-  if (!autoplay) return embedUrl;
-  return `${embedUrl}${embedUrl.includes('?') ? '&' : '?'}autoplay=1&mute=1&playsinline=1`;
+const AUTOPLAY_PROVIDERS = new Set(['youtube', 'dailymotion', 'vimeo']);
+
+function playerUrl(video, autoplay) {
+  let url = String(video.embedUrl || '');
+  // Twitch only plays when the parent matches the page hosting the frame.
+  if (url.includes('__HOST__')) url = url.replace('__HOST__', window.location.hostname);
+  if (!autoplay || !AUTOPLAY_PROVIDERS.has(video.provider)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}autoplay=1&mute=1&playsinline=1`;
 }
 
 function Player({ video, autoplay = false }) {
+  // A direct video file is decoded by the browser itself, so no provider can
+  // refuse to play it inside our page.
+  if (video.provider === 'file') {
+    return (
+      <div className="video-frame">
+        <video
+          key={video.id}
+          src={video.embedUrl}
+          controls
+          autoPlay={autoplay}
+          muted={autoplay}
+          playsInline
+          preload="metadata"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="video-frame">
       <iframe
         key={video.id}
-        src={withAutoplay(video.embedUrl, autoplay)}
+        src={playerUrl(video, autoplay)}
         title={video.title}
-        loading="lazy"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write; accelerometer; gyroscope"
         allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
-        sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
       />
     </div>
   );
@@ -64,8 +94,9 @@ export default function Videos() {
   return (
     <>
       <PageHead eyebrow="Videos / 24x7" title="24x7 video room">
-        Live feed aur highlight clips — owner ke add kiye embed links se seedha yahin chalte hain. Playback provider
-        (YouTube, Dailymotion, Vimeo) ke apne player me hota hai.
+        Live feed aur highlight clips seedha yahin chalte hain. Video file links (.mp4 / .webm / .m3u8) hamare apne
+        player me chalte hain, aur YouTube, Dailymotion, Vimeo, Facebook, Instagram, X, Twitch, Streamable apne player
+        se isi page par khulte hain.
       </PageHead>
 
       {error ? <ErrorNote>{error}</ErrorNote> : null}

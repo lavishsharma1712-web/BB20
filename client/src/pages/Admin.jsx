@@ -1141,7 +1141,10 @@ function VideosAdmin() {
         </Notice>
         {formError ? <ErrorNote>{formError}</ErrorNote> : null}
 
-        <Field label="Video link" hint="e.g. https://www.youtube.com/watch?v=… or https://youtu.be/… (live links bhi chalenge)">
+        <Field
+          label="Video link"
+          hint="YouTube (watch / youtu.be / shorts / live), Dailymotion, Vimeo, Facebook, Instagram, X, Twitch, Streamable — ya kisi bhi host ka direct video file link (.mp4 / .webm / .m3u8), jo hamare apne player me chalega."
+        >
           <input
             value={form.link}
             onChange={(e) => setForm({ ...form, link: e.target.value })}
