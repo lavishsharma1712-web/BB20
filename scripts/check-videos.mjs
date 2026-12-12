@@ -129,7 +129,7 @@ try {
   });
   const video = added.body?.video;
   check('admin can add a video by link', added.status === 201 && Boolean(video?.id), `status ${added.status} ${JSON.stringify(added.body)}`);
-  check('youtube link becomes a youtube embed', video?.provider === 'youtube' && video?.embedUrl === 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', JSON.stringify(video?.embedUrl));
+  check('youtube link becomes a playable youtube.com/embed url', video?.provider === 'youtube' && video?.embedUrl === 'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1&rel=0', JSON.stringify(video?.embedUrl));
   check('watch url is kept for the provider link', video?.watchUrl === 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', JSON.stringify(video?.watchUrl));
   check('thumbnail is derived from the video key', String(video?.thumbnailUrl || '').includes('dQw4w9WgXcQ'), JSON.stringify(video?.thumbnailUrl));
   check('live flag is stored', video?.isLive === true);
@@ -166,6 +166,60 @@ try {
   });
   check('vimeo link becomes a vimeo embed', vimeo.body?.video?.embedUrl === 'https://player.vimeo.com/video/76979871', JSON.stringify(vimeo.body?.video?.embedUrl));
 
+  const fb = await admin('POST', '/api/admin/videos', {
+    title: 'Facebook clip',
+    link: 'https://www.facebook.com/bb20/videos/1234567890/',
+    category: 'Clips',
+  });
+  check(
+    'facebook link becomes a facebook player',
+    fb.body?.video?.provider === 'facebook' && String(fb.body?.video?.embedUrl).startsWith('https://www.facebook.com/plugins/video.php?href='),
+    JSON.stringify(fb.body?.video?.embedUrl)
+  );
+
+  const insta = await admin('POST', '/api/admin/videos', {
+    title: 'Instagram reel',
+    link: 'https://www.instagram.com/reel/CxAbCdEfGhI/',
+    category: 'Clips',
+  });
+  check('instagram reel becomes an instagram embed', insta.body?.video?.embedUrl === 'https://www.instagram.com/reel/CxAbCdEfGhI/embed/', JSON.stringify(insta.body?.video?.embedUrl));
+
+  const post = await admin('POST', '/api/admin/videos', {
+    title: 'X post clip',
+    link: 'https://x.com/bb20/status/1234567890123456789',
+    category: 'Clips',
+  });
+  check('x post becomes an embedded post', post.body?.video?.embedUrl === 'https://platform.twitter.com/embed/Tweet.html?id=1234567890123456789&dnt=true', JSON.stringify(post.body?.video?.embedUrl));
+
+  const twitch = await admin('POST', '/api/admin/videos', {
+    title: 'Twitch vod',
+    link: 'https://www.twitch.tv/videos/1234567890',
+    category: 'Clips',
+  });
+  check(
+    'twitch vod keeps a host placeholder for the parent parameter',
+    twitch.body?.video?.embedUrl === 'https://player.twitch.tv/?video=v1234567890&parent=__HOST__',
+    JSON.stringify(twitch.body?.video?.embedUrl)
+  );
+
+  const streamable = await admin('POST', '/api/admin/videos', {
+    title: 'Streamable clip',
+    link: 'https://streamable.com/abcd12',
+    category: 'Clips',
+  });
+  check('streamable link becomes a streamable embed', streamable.body?.video?.embedUrl === 'https://streamable.com/e/abcd12', JSON.stringify(streamable.body?.video?.embedUrl));
+
+  const fileVideo = await admin('POST', '/api/admin/videos', {
+    title: 'Own CDN clip',
+    link: 'https://cdn.example.com/clips/promo.mp4',
+    category: 'Clips',
+  });
+  check(
+    'direct video file link is stored for native playback',
+    fileVideo.body?.video?.provider === 'file' && fileVideo.body?.video?.embedUrl === 'https://cdn.example.com/clips/promo.mp4',
+    JSON.stringify(fileVideo.body?.video)
+  );
+
   const hidden = await admin('POST', '/api/admin/videos', {
     title: 'Unpublished draft',
     link: 'https://www.youtube.com/watch?v=aaaaaaaaaaa',
@@ -181,10 +235,10 @@ try {
   check('public room lists categories', (publicRoom.body?.categories || []).includes('24x7'), JSON.stringify(publicRoom.body?.categories));
 
   const adminList = await admin('GET', '/api/admin/videos');
-  check('admin list includes hidden videos', (adminList.body?.videos || []).length === 4, JSON.stringify((adminList.body?.videos || []).length));
+  check('admin list includes hidden videos', (adminList.body?.videos || []).length === 10, JSON.stringify((adminList.body?.videos || []).length));
 
   const renamed = await admin('PATCH', `/api/admin/videos/${video.id}`, { title: '24x7 live feed (updated)' });
-  check('editing without a link keeps the embed', renamed.status === 200 && renamed.body?.video?.embedUrl === 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', JSON.stringify(renamed.body?.video?.embedUrl));
+  check('editing without a link keeps the embed', renamed.status === 200 && renamed.body?.video?.embedUrl === 'https://www.youtube.com/embed/dQw4w9WgXcQ?playsinline=1&rel=0', JSON.stringify(renamed.body?.video?.embedUrl));
   check('edited title is saved', renamed.body?.video?.title === '24x7 live feed (updated)');
 
   const memberEdit = await member('PATCH', `/api/admin/videos/${video.id}`, { title: 'Hijacked' });
