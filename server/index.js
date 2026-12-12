@@ -34,6 +34,28 @@ export function createApp() {
         "script-src 'self'",
         "font-src 'self' data:",
         "connect-src 'self'",
+        // The VIDEOS / 24x7 room plays provider players inside our own page, so the
+        // players we deliberately allow must be listed or default-src 'self' blocks
+        // every one of them (the frame fails and the visitor sees an empty box).
+        [
+          'frame-src',
+          "'self'",
+          'https://www.youtube.com',
+          'https://youtube.com',
+          'https://www.youtube-nocookie.com',
+          'https://www.dailymotion.com',
+          'https://geo.dailymotion.com',
+          'https://player.vimeo.com',
+          'https://www.facebook.com',
+          'https://web.facebook.com',
+          'https://www.instagram.com',
+          'https://platform.twitter.com',
+          'https://player.twitch.tv',
+          'https://clips.twitch.tv',
+          'https://streamable.com',
+        ].join(' '),
+        // Direct video file links are decoded by our own <video> element.
+        "media-src 'self' https: http: blob: data:",
         "frame-ancestors 'self'",
         "base-uri 'self'",
         "form-action 'self'",
