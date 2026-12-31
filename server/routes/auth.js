@@ -42,6 +42,11 @@ router.post('/register', limiter('register', 8, 60 * 60 * 1000), (req, res) => {
   if (settings && settings.value === '0') {
     return errorResponse(res, 403, 'Registration is currently closed by the site owner.');
   }
+  // Off-season: even if registration were re-enabled, no new accounts while maintenance is on.
+  const maintenance = get("SELECT value FROM site_settings WHERE key = 'maintenance_mode'");
+  if (maintenance && maintenance.value === '1') {
+    return errorResponse(res, 403, 'New registrations are closed during the off-season. See you next season!');
+  }
 
   const email = String(req.body?.email || '').trim().toLowerCase();
   const username = String(req.body?.username || '').trim();

@@ -72,11 +72,16 @@ export function createApp() {
     res.json({ ok: true, service: 'bb20', time: new Date().toISOString(), database: dbInfo() });
   });
 
-  // Maintenance mode: the API answers only admins while it is on.
+  // Maintenance mode (off-season): the admin API and auth endpoints (so the owner can
+  // still log in and manage the site) stay reachable, and the public read-only 24x7
+  // video room + site settings remain open for visitors. Everything else answers 503.
+  // New registrations are blocked inside the auth route itself while maintenance is on.
+  const openInMaintenance = new Set(['/settings', '/videos']);
   app.use('/api', (req, res, next) => {
     const settings = publicSettings();
     if (!settings.maintenanceMode) return next();
-    if (req.path.startsWith('/auth') || req.path.startsWith('/admin') || req.path === '/settings') return next();
+    if (req.path.startsWith('/auth') || req.path.startsWith('/admin')) return next();
+    if (req.method === 'GET' && openInMaintenance.has(req.path)) return next();
     if (req.user && req.roles.length) return next();
     return res.status(503).json({ error: settings.maintenanceMessage || 'BB20 is in maintenance mode.', maintenance: true });
   });
