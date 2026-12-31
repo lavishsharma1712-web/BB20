@@ -27,11 +27,16 @@ const NAV = [
 
 function TopNav() {
   const { user, logout, isAdmin } = useAuth();
+  const { settings } = useSettings();
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [unread, setUnread] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Off-season: visitors (and signed-in members who are not admins) only get the
+  // 24x7 video room, so the navigation is trimmed to just that link.
+  const offSeason = settings.maintenanceMode && !isAdmin;
 
   useEffect(() => {
     setOpen(false);
@@ -67,7 +72,7 @@ function TopNav() {
       <div className="container nav-inner">
         <Logo />
         <nav className={`nav-links ${open ? 'open' : ''}`} aria-label="Main navigation">
-          {NAV.map((item) => (
+          {(offSeason ? NAV.filter((item) => item.to === '/videos') : NAV).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -82,7 +87,7 @@ function TopNav() {
               Admin
             </NavLink>
           ) : null}
-          {user ? (
+          {user && !offSeason ? (
             <NavLink to="/profile" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
               Profile
             </NavLink>
@@ -91,9 +96,11 @@ function TopNav() {
               <NavLink to="/login" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
                 Log in
               </NavLink>
-              <NavLink to="/register" className="nav-link">
-                Join
-              </NavLink>
+              {!offSeason ? (
+                <NavLink to="/register" className="nav-link">
+                  Join
+                </NavLink>
+              ) : null}
             </>
           )}
         </nav>
@@ -124,12 +131,16 @@ function TopNav() {
                     <div style={{ fontWeight: 700, marginBottom: 10, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {user.displayName || user.username}
                     </div>
-                    <Link to="/profile" className="btn btn-ghost btn-sm btn-block" style={{ marginBottom: 8 }}>
-                      My profile
-                    </Link>
-                    <Link to="/notifications" className="btn btn-ghost btn-sm btn-block" style={{ marginBottom: 8 }}>
-                      Notifications
-                    </Link>
+                    {!offSeason ? (
+                      <>
+                        <Link to="/profile" className="btn btn-ghost btn-sm btn-block" style={{ marginBottom: 8 }}>
+                          My profile
+                        </Link>
+                        <Link to="/notifications" className="btn btn-ghost btn-sm btn-block" style={{ marginBottom: 8 }}>
+                          Notifications
+                        </Link>
+                      </>
+                    ) : null}
                     {isAdmin ? (
                       <Link to="/admin" className="btn btn-gold btn-sm btn-block" style={{ marginBottom: 8 }}>
                         Admin dashboard
@@ -142,6 +153,10 @@ function TopNav() {
                 ) : null}
               </div>
             </>
+          ) : offSeason ? (
+            <Link to="/login" className="btn btn-ghost btn-sm">
+              Admin login
+            </Link>
           ) : (
             <Link to="/register" className="btn btn-gold btn-sm">
               Join BB20
@@ -164,6 +179,8 @@ function TopNav() {
 
 function Footer() {
   const { settings } = useSettings();
+  const { isAdmin } = useAuth();
+  const offSeason = settings.maintenanceMode && !isAdmin;
   return (
     <footer className="footer">
       <div className="container">
@@ -177,32 +194,51 @@ function Footer() {
               BB20 is a fan-made community project. Everything here is built and voted on by fans.
             </p>
           </div>
-          <div>
-            <h4>Community</h4>
-            <div className="footer-links">
-              <Link to="/contestants">Contestants</Link>
-              <Link to="/polls">Vote in polls</Link>
-              <Link to="/leaderboard">Leaderboard</Link>
-              <Link to="/tasks">Tasks &amp; challenges</Link>
-            </div>
-          </div>
-          <div>
-            <h4>Updates</h4>
-            <div className="footer-links">
-              <Link to="/news">News &amp; announcements</Link>
-              <Link to="/videos">Videos / 24x7</Link>
-              <Link to="/notifications">Notifications</Link>
-              <Link to="/profile">My activity</Link>
-            </div>
-          </div>
-          <div>
-            <h4>Account</h4>
-            <div className="footer-links">
-              <Link to="/register">Create account</Link>
-              <Link to="/login">Log in</Link>
-              <Link to="/forgot-password">Reset password</Link>
-            </div>
-          </div>
+          {offSeason ? (
+            <>
+              <div>
+                <h4>Off-season</h4>
+                <div className="footer-links">
+                  <Link to="/videos">Videos / 24x7 room</Link>
+                </div>
+              </div>
+              <div>
+                <h4>Admin</h4>
+                <div className="footer-links">
+                  <Link to="/login">Admin login</Link>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <h4>Community</h4>
+                <div className="footer-links">
+                  <Link to="/contestants">Contestants</Link>
+                  <Link to="/polls">Vote in polls</Link>
+                  <Link to="/leaderboard">Leaderboard</Link>
+                  <Link to="/tasks">Tasks &amp; challenges</Link>
+                </div>
+              </div>
+              <div>
+                <h4>Updates</h4>
+                <div className="footer-links">
+                  <Link to="/news">News &amp; announcements</Link>
+                  <Link to="/videos">Videos / 24x7</Link>
+                  <Link to="/notifications">Notifications</Link>
+                  <Link to="/profile">My activity</Link>
+                </div>
+              </div>
+              <div>
+                <h4>Account</h4>
+                <div className="footer-links">
+                  <Link to="/register">Create account</Link>
+                  <Link to="/login">Log in</Link>
+                  <Link to="/forgot-password">Reset password</Link>
+                </div>
+              </div>
+            </>
+          )}
         </div>
         <div className="row between mt-3" style={{ borderTop: '1px solid var(--border)', paddingTop: '1.2rem' }}>
           <span className="dim">© {new Date().getFullYear()} BB20 Fan Arena. All results shown are community votes.</span>
@@ -235,27 +271,25 @@ function Protected({ children, adminOnly = false }) {
   return children;
 }
 
-function MaintenanceGate({ children }) {
-  const { settings } = useSettings();
-  const { user, isAdmin, loading } = useAuth();
+// Off-season maintenance: visitors are auto-landed on the 24x7 video room. Only the
+// room and the auth pages (so the owner can still reach /admin) stay reachable;
+// every other route redirects to /videos. Admins keep full access.
+const OPEN_IN_MAINTENANCE = ['/videos', '/login', '/register', '/forgot-password', '/reset-password'];
 
-  if (!settings.maintenanceMode || isAdmin || loading) return children;
-  return (
-    <div className="page container">
-      <div className="card center" style={{ maxWidth: 620, margin: '3rem auto', padding: '2.6rem' }}>
-        <div className="eyebrow">Maintenance mode</div>
-        <h1 className="mt-1" style={{ fontSize: '2rem' }}>
-          We&apos;ll be right back
-        </h1>
-        <p className="muted mt-2">{settings.maintenanceMessage || 'BB20 is being updated. Please check back shortly.'}</p>
-        {!user ? (
-          <Link to="/login" className="btn btn-gold mt-3">
-            Admin login
-          </Link>
-        ) : null}
-      </div>
-    </div>
-  );
+function MaintenanceGate({ children }) {
+  const { settings, ready } = useSettings();
+  const { isAdmin, loading } = useAuth();
+  const location = useLocation();
+
+  if (!ready) return <Spinner label="Loading BB20…" />;
+  if (!settings.maintenanceMode) return children;
+  if (loading) return <Spinner label="Checking your session…" />;
+  if (isAdmin) return children;
+
+  const path = location.pathname;
+  const allowed = OPEN_IN_MAINTENANCE.some((p) => path === p || path.startsWith(`${p}/`));
+  if (allowed) return children;
+  return <Navigate to="/videos" replace />;
 }
 
 function ScrollToTop() {
