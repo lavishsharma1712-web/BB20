@@ -65,6 +65,8 @@ export function importSnapshotIfFresh({ get, run }) {
   }
 
   const inserted = {};
+  const now = new Date().toISOString();
+  const timestampColumns = new Set(['created_at', 'updated_at']);
   try {
     run('BEGIN');
     for (const table of ORDER) {
@@ -72,11 +74,25 @@ export function importSnapshotIfFresh({ get, run }) {
       const columns = COLUMNS[table];
       if (!rows.length) continue;
       const placeholders = columns.map(() => '?').join(',');
-      const sql = `INSERT OR IGNORE INTO ${table} (${columns.join(',')}) VALUES (${placeholders})`;
+      // A real INSERT (not OR IGNORE) so a missing required column or constraint
+      // violation fails loudly instead of dropping rows silently.
+      const sql = `INSERT INTO ${table} (${columns.join(',')}) VALUES (${placeholders})`;
+      let count = 0;
       for (const row of rows) {
-        run(sql, columns.map((col) => (row[col] === undefined ? null : row[col])));
+        const values = columns.map((col) => {
+          const value = row[col];
+          if (value === undefined || value === null) {
+            // Snapshot rows only carry their meaningful fields; required timestamp
+            // columns (e.g. site_settings.updated_at) default to the restore time.
+            if (timestampColumns.has(col)) return now;
+            return null;
+          }
+          return value;
+        });
+        run(sql, values);
+        count += 1;
       }
-      inserted[table] = rows.length;
+      inserted[table] = count;
     }
     run('COMMIT');
   } catch (err) {
