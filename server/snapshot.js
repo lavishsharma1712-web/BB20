@@ -73,13 +73,24 @@ export function importSnapshotIfFresh({ get, run }) {
       const rows = Array.isArray(snapshot[table]) ? snapshot[table] : [];
       const columns = COLUMNS[table];
       if (!rows.length) continue;
-      const placeholders = columns.map(() => '?').join(',');
+      // Only write the columns the snapshot actually carries, plus the required
+      // timestamp columns (defaulted below). Leaving a column out lets the schema's
+      // own DEFAULT apply (e.g. votes.bucket), instead of sending an explicit NULL
+      // that trips a NOT NULL constraint.
+      const present = new Set();
+      for (const row of rows) {
+        for (const col of columns) {
+          if (row[col] !== undefined && row[col] !== null) present.add(col);
+        }
+      }
+      const activeCols = columns.filter((col) => present.has(col) || timestampColumns.has(col));
+      const placeholders = activeCols.map(() => '?').join(',');
       // A real INSERT (not OR IGNORE) so a missing required column or constraint
       // violation fails loudly instead of dropping rows silently.
-      const sql = `INSERT INTO ${table} (${columns.join(',')}) VALUES (${placeholders})`;
+      const sql = `INSERT INTO ${table} (${activeCols.join(',')}) VALUES (${placeholders})`;
       let count = 0;
       for (const row of rows) {
-        const values = columns.map((col) => {
+        const values = activeCols.map((col) => {
           const value = row[col];
           if (value === undefined || value === null) {
             // Snapshot rows only carry their meaningful fields; required timestamp
