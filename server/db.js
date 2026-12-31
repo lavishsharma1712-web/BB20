@@ -11,9 +11,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import initSqlJs from 'sql.js';
+import { importSnapshotIfFresh } from './snapshot.js';
 
 const require = createRequire(import.meta.url);
-const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+const DEFAULT_DATA_DIR = path.join(process.cwd(), 'data');
+const DATA_DIR = process.env.DATA_DIR || DEFAULT_DATA_DIR;
 const DB_FILE = path.join(DATA_DIR, 'bb20.sqlite');
 
 /** @type {any} */
@@ -376,6 +378,12 @@ export async function initDb() {
     run('CREATE INDEX IF NOT EXISTS idx_videos_published ON videos(is_published, sort_order)');
     run('CREATE UNIQUE INDEX IF NOT EXISTS idx_videos_unique_key ON videos(provider, video_key)');
   }
+  // Restore the owner's real off-season content into a brand-new database (the Free
+  // hosting plan resets the container, so without this a deploy falls back to sample
+  // data). Only the app's own data directory uses the snapshot; test scripts point
+  // DATA_DIR at temp folders and keep starting from a clean database.
+  const usesDefaultDataDir = !process.env.DATA_DIR || path.resolve(process.env.DATA_DIR) === path.resolve(DEFAULT_DATA_DIR);
+  if (usesDefaultDataDir) importSnapshotIfFresh({ get, run });
   persistNow();
   await seed();
   return db;
