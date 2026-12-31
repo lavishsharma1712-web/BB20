@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, formatDate } from '../api.js';
 import { Badge, EmptyState, ErrorNote, PageHead, SectionHead, Spinner } from '../ui.jsx';
-import { useAuth } from '../store.jsx';
+import { useAuth, useSettings } from '../store.jsx';
 
 const PROVIDER_LABEL = {
   youtube: 'YouTube',
@@ -61,6 +61,7 @@ function Player({ video, autoplay = false }) {
 
 export default function Videos() {
   const { isAdmin } = useAuth();
+  const { settings } = useSettings();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [category, setCategory] = useState('all');
@@ -99,6 +100,18 @@ export default function Videos() {
         se isi page par khulte hain.
       </PageHead>
 
+      {settings.maintenanceMode ? (
+        <div className="card card-pad mt-2 off-season-banner">
+          <div className="eyebrow">Off-season notice</div>
+          <h2 className="mt-1" style={{ fontSize: '1.45rem' }}>
+            We’ll Be Back Next Season! 🛠️🏆
+          </h2>
+          <p className="muted mt-1" style={{ whiteSpace: 'pre-line' }}>
+            {settings.maintenanceMessage}
+          </p>
+        </div>
+      ) : null}
+
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {!data && !error ? <Spinner label="Loading the 24x7 room…" /> : null}
 
@@ -110,7 +123,7 @@ export default function Videos() {
               <Link to="/admin" className="btn btn-gold">
                 Admin dashboard me video add karo
               </Link>
-            ) : (
+            ) : settings.maintenanceMode ? null : (
               <Link to="/news" className="btn btn-ghost">
                 News dekho
               </Link>
