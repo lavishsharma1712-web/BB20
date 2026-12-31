@@ -1,0 +1,970 @@
+{
+ "exportedAt": "2026-12-31T16:03:00.009Z",
+ "note": "Off-season snapshot: owner real content restored into fresh databases (Free plan has no persistent disk). Maintenance mode ON; registrations OFF.",
+ "users": [
+  {
+   "id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "email": "lavishsharma1712@gmail.com",
+   "username": "Lavish",
+   "password_hash": "scrypt$82f11506b41a705352c270c594df878c$1641c0302ef560ba196864915774b31916f0ffaaa11996901ffdf30e762dfe92c7a5e536728063243dd30a457dcf85b979776418bce5b9c1346d31d385cf5e66",
+   "provider": "password",
+   "avatar_url": null,
+   "is_blocked": 0,
+   "failed_attempts": 0,
+   "locked_until": null,
+   "last_login_at": "2026-12-31T15:57:30.506Z",
+   "created_at": "2026-12-12T07:15:48.064Z"
+  },
+  {
+   "id": "3fdf2ad5-f208-475b-9a0b-0599a093d6b0",
+   "email": "sheetal26op@gmail.com",
+   "username": "Lavi",
+   "password_hash": null,
+   "provider": "password",
+   "avatar_url": null,
+   "is_blocked": 0,
+   "failed_attempts": 0,
+   "locked_until": null,
+   "last_login_at": "2026-12-13T07:24:59.685Z",
+   "created_at": "2026-12-12T08:30:10.373Z"
+  },
+  {
+   "id": "3ad9ccaf-62c2-45eb-b837-606ce0803355",
+   "email": "aka@gmail.com",
+   "username": "aka",
+   "password_hash": null,
+   "provider": "password",
+   "avatar_url": null,
+   "is_blocked": 0,
+   "failed_attempts": 0,
+   "locked_until": null,
+   "last_login_at": null,
+   "created_at": "2026-12-12T14:23:02.064Z"
+  },
+  {
+   "id": "be75ae52-9660-4d6a-ac5b-c11c8b92be2d",
+   "email": "sot@gmail.com",
+   "username": "scoutiiii",
+   "password_hash": null,
+   "provider": "password",
+   "avatar_url": null,
+   "is_blocked": 0,
+   "failed_attempts": 0,
+   "locked_until": null,
+   "last_login_at": null,
+   "created_at": "2026-12-12T14:24:17.604Z"
+  },
+  {
+   "id": "48fe5260-04d5-484f-834e-0ba978168e2b",
+   "email": "yan@gmail.com",
+   "username": "yungdu",
+   "password_hash": null,
+   "provider": "password",
+   "avatar_url": null,
+   "is_blocked": 0,
+   "failed_attempts": 0,
+   "locked_until": null,
+   "last_login_at": null,
+   "created_at": "2026-12-12T14:25:17.273Z"
+  },
+  {
+   "id": "8517586f-0cd1-4d3e-99b5-527e24ed4f7f",
+   "email": "ari@gmail.com",
+   "username": "ari",
+   "password_hash": null,
+   "provider": "password",
+   "avatar_url": null,
+   "is_blocked": 0,
+   "failed_attempts": 0,
+   "locked_until": null,
+   "last_login_at": null,
+   "created_at": "2026-12-12T14:26:34.909Z"
+  },
+  {
+   "id": "387d88e3-57e3-48c9-b113-23baf2412d51",
+   "email": "vo@gmail.com",
+   "username": "voui",
+   "password_hash": null,
+   "provider": "password",
+   "avatar_url": null,
+   "is_blocked": 0,
+   "failed_attempts": 0,
+   "locked_until": null,
+   "last_login_at": null,
+   "created_at": "2026-12-12T14:27:28.431Z"
+  }
+ ],
+ "profiles": [],
+ "admin_roles": [
+  {
+   "user_id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "role": "owner",
+   "created_at": "2026-12-12T07:15:48.064Z"
+  },
+  {
+   "user_id": "3fdf2ad5-f208-475b-9a0b-0599a093d6b0",
+   "role": "admin",
+   "created_at": "2026-12-12T09:34:06.190Z"
+  }
+ ],
+ "contestants": [
+  {
+   "id": "710e2cb4-9fcd-44b8-9f71-e21671ae373c",
+   "name": "Qazi Touqeer",
+   "slug": "qazi-touqeer",
+   "image_url": "https://peddlermedia.com/wp-content/uploads/2026/10/qazi-touqeer-bigg-boss-show-hd-photo.jpg",
+   "bio": "Ghar mein maujood — Top 7.",
+   "age": null,
+   "profession": "ROCKSTAR",
+   "team": null,
+   "status": "eliminated",
+   "is_sample": 0,
+   "created_at": "2026-12-12T07:10:57.068Z",
+   "updated_at": "2026-12-21T14:23:33.408Z"
+  },
+  {
+   "id": "037f4b32-c9f6-47dc-b22e-237b8536d06b",
+   "name": "ScoutOP (Tanmay Singh)",
+   "slug": "scoutop-tanmay-singh",
+   "image_url": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTuuUOB6-bty5ACmkdzp8cw85_VrthSjZ-zpHfRISAIMY6oN5e5Pave1UGxFJ4",
+   "bio": "Ghar mein maujood — Top 6.",
+   "age": null,
+   "profession": "GAMER",
+   "team": null,
+   "status": "winner",
+   "is_sample": 0,
+   "created_at": "2026-12-12T07:10:57.068Z",
+   "updated_at": "2026-12-21T14:24:12.477Z"
+  },
+  {
+   "id": "03729e01-4b51-460f-b325-89b95ea36d76",
+   "name": "Kushal Tanwar (Gullu)",
+   "slug": "kushal-tanwar-gullu",
+   "image_url": "https://images.news18.com/ibnlive/uploads/2026/09/Kushal-Tanwar-Bigg-Boss-20-2026-09-4b30c5235857fcc818e0f9c1dc283a4a-1200x900.jpg",
+   "bio": "Ghar mein maujood — Top 6.",
+   "age": null,
+   "profession": "REALITY SHOW",
+   "team": null,
+   "status": "eliminated",
+   "is_sample": 0,
+   "created_at": "2026-12-12T07:10:57.068Z",
+   "updated_at": "2026-12-21T14:23:44.001Z"
+  },
+  {
+   "id": "65abc4d1-d558-430b-b958-6e4224a4c7f2",
+   "name": "Yung DSA (Harsh Vijay Machare) MACHER , CHEATER 2 KODI KA",
+   "slug": "yung-dsa-harsh-vijay-machare",
+   "image_url": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcQooSf6AJ7kqSWxDEYh4is9yY1kzne7SE2sTPsA8JaglC7CecrneN0APVWC0pA",
+   "bio": "Ghar mein maujood — Top 6.",
+   "age": null,
+   "profession": "RAPPER",
+   "team": null,
+   "status": "eliminated",
+   "is_sample": 0,
+   "created_at": "2026-12-12T07:10:57.068Z",
+   "updated_at": "2026-12-21T14:25:23.429Z"
+  },
+  {
+   "id": "29869767-57da-483d-8692-87150299815e",
+   "name": "Amrapali Dubey",
+   "slug": "amrapali-dubey",
+   "image_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTwwPE9D5C2TXul21uJi0FikAdOTBWgEEUj2LQ-PxXzQJmy5pi-xWZ5Pg7T6To",
+   "bio": "ELEMINATED",
+   "age": null,
+   "profession": "BHOJPURI ACTRESS",
+   "team": null,
+   "status": "eliminated",
+   "is_sample": 0,
+   "created_at": "2026-12-12T07:10:57.068Z",
+   "updated_at": "2026-12-21T14:24:01.505Z"
+  },
+  {
+   "id": "11586810-e030-4295-b75c-af4d0a7c4bf7",
+   "name": "Arishfa Khan",
+   "slug": "arishfa-khan",
+   "image_url": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcSMAqVdeXj7_yeU_Auj2MLOyzi8RvHFZZo637N-WqgSAQYtpTTZmY-i2wvL54Q",
+   "bio": "Ghar mein maujood — Top 6.",
+   "age": null,
+   "profession": "INFLUENCER",
+   "team": null,
+   "status": "eliminated",
+   "is_sample": 0,
+   "created_at": "2026-12-12T07:10:57.068Z",
+   "updated_at": "2026-12-21T14:24:05.727Z"
+  }
+ ],
+ "polls": [
+  {
+   "id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "title": "Who is your favourite contestant this week?",
+   "description": "Sample poll created by the site owner. One vote per account per day. Results are real recorded votes.",
+   "status": "closed",
+   "starts_at": "2026-12-12T05:10:57.159Z",
+   "ends_at": "2026-12-17T07:10:57.159Z",
+   "allow_multiple": 0,
+   "max_choices": 1,
+   "duplicate_rule": "once_per_user_per_day",
+   "is_featured": 1,
+   "created_by": null,
+   "created_at": "2026-12-12T07:10:57.068Z",
+   "updated_at": "2026-12-13T03:48:03.478Z"
+  },
+  {
+   "id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "title": "VOTE YOUR FAVORITE CONTESTENTS| TILL MONDAY 4AM",
+   "description": null,
+   "status": "closed",
+   "starts_at": "2026-12-13T03:53:02.549Z",
+   "ends_at": null,
+   "allow_multiple": 1,
+   "max_choices": 3,
+   "duplicate_rule": "once_per_user_per_day",
+   "is_featured": 1,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-13T03:53:02.549Z",
+   "updated_at": "2026-12-16T08:10:02.433Z"
+  }
+ ],
+ "poll_options": [
+  {
+   "id": "605157e7-2ea4-4dfa-a2c3-9077f2f2b70f",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "contestant_id": "710e2cb4-9fcd-44b8-9f71-e21671ae373c",
+   "label": "Qazi Touqeer",
+   "sort_order": 0,
+   "created_at": "2026-12-12T07:10:57.068Z"
+  },
+  {
+   "id": "6bb0ca5a-7781-4cdd-9ac6-f1a7d7cc85e0",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "contestant_id": "037f4b32-c9f6-47dc-b22e-237b8536d06b",
+   "label": "ScoutOP (Tanmay Singh)",
+   "sort_order": 1,
+   "created_at": "2026-12-12T07:10:57.068Z"
+  },
+  {
+   "id": "2926fcf6-c55d-47c8-9769-ae4c64bf6a75",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "contestant_id": "03729e01-4b51-460f-b325-89b95ea36d76",
+   "label": "Kushal Tanwar (Gullu)",
+   "sort_order": 2,
+   "created_at": "2026-12-12T07:10:57.068Z"
+  },
+  {
+   "id": "ae8467da-de3e-4855-82bf-4044331152e2",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "contestant_id": "65abc4d1-d558-430b-b958-6e4224a4c7f2",
+   "label": "Yung DSA (Harsh Vijay Machare)",
+   "sort_order": 3,
+   "created_at": "2026-12-12T07:10:57.068Z"
+  },
+  {
+   "id": "9e23fe49-f2ea-4fd5-a3bb-d7255b28628d",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "contestant_id": "29869767-57da-483d-8692-87150299815e",
+   "label": "Amrapali Dubey",
+   "sort_order": 4,
+   "created_at": "2026-12-12T07:10:57.068Z"
+  },
+  {
+   "id": "1e90c01d-d2e0-4bf4-9aec-8bcc27cc747c",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "contestant_id": "11586810-e030-4295-b75c-af4d0a7c4bf7",
+   "label": "Arishfa Khan",
+   "sort_order": 5,
+   "created_at": "2026-12-12T07:10:57.068Z"
+  },
+  {
+   "id": "ccef7871-1207-4b55-b004-cc89870c8224",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "contestant_id": null,
+   "label": "Kanika Mann",
+   "sort_order": 6,
+   "created_at": "2026-12-12T07:10:57.068Z"
+  },
+  {
+   "id": "95189d27-9d51-4598-93e0-2c1a638508bf",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "contestant_id": "710e2cb4-9fcd-44b8-9f71-e21671ae373c",
+   "label": "Qazi Touqeer",
+   "sort_order": 0,
+   "created_at": "2026-12-13T03:53:02.551Z"
+  },
+  {
+   "id": "7d5f1772-38f5-462d-ae2b-bfaea6338b98",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "contestant_id": "037f4b32-c9f6-47dc-b22e-237b8536d06b",
+   "label": "ScoutOP (Tanmay Singh)",
+   "sort_order": 1,
+   "created_at": "2026-12-13T03:53:02.551Z"
+  },
+  {
+   "id": "ff900e2f-9b94-4b21-b06c-d6499cb5cb85",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "contestant_id": "03729e01-4b51-460f-b325-89b95ea36d76",
+   "label": "Kushal Tanwar (Gullu)",
+   "sort_order": 2,
+   "created_at": "2026-12-13T03:53:02.551Z"
+  },
+  {
+   "id": "3b964ab5-c59d-49b5-8be2-b7864db55bef",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "contestant_id": "65abc4d1-d558-430b-b958-6e4224a4c7f2",
+   "label": "Yung DSA (Harsh Vijay Machare)",
+   "sort_order": 3,
+   "created_at": "2026-12-13T03:53:02.551Z"
+  },
+  {
+   "id": "97480728-d653-4aef-b397-99ad0cfc6c2b",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "contestant_id": "29869767-57da-483d-8692-87150299815e",
+   "label": "Amrapali Dubey",
+   "sort_order": 4,
+   "created_at": "2026-12-13T03:53:02.552Z"
+  },
+  {
+   "id": "90949915-07c9-4e88-b11b-ff9b163f0812",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "contestant_id": "11586810-e030-4295-b75c-af4d0a7c4bf7",
+   "label": "Arishfa Khan",
+   "sort_order": 5,
+   "created_at": "2026-12-13T03:53:02.552Z"
+  }
+ ],
+ "votes": [
+  {
+   "id": "87cfa267-5d29-4dd0-882d-48249dc8edcb",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "option_id": "6bb0ca5a-7781-4cdd-9ac6-f1a7d7cc85e0",
+   "user_id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-12T07:16:17.165Z"
+  },
+  {
+   "id": "e0e3a9ba-17ad-433a-85fe-6b4c9783e8f7",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "option_id": "2926fcf6-c55d-47c8-9769-ae4c64bf6a75",
+   "user_id": "3ad9ccaf-62c2-45eb-b837-606ce0803355",
+   "created_at": "2026-12-12T14:23:31.899Z"
+  },
+  {
+   "id": "8acc4f7a-1d08-4a73-98f8-bff148cb59b1",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "option_id": "6bb0ca5a-7781-4cdd-9ac6-f1a7d7cc85e0",
+   "user_id": "be75ae52-9660-4d6a-ac5b-c11c8b92be2d",
+   "created_at": "2026-12-12T14:24:34.223Z"
+  },
+  {
+   "id": "dc9a9a46-570e-44f2-9c36-dbf638653556",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "option_id": "ae8467da-de3e-4855-82bf-4044331152e2",
+   "user_id": "48fe5260-04d5-484f-834e-0ba978168e2b",
+   "created_at": "2026-12-12T14:25:39.360Z"
+  },
+  {
+   "id": "b53318b5-1a0e-4fa1-9b85-c97c9cca4e07",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "option_id": "1e90c01d-d2e0-4bf4-9aec-8bcc27cc747c",
+   "user_id": "8517586f-0cd1-4d3e-99b5-527e24ed4f7f",
+   "created_at": "2026-12-12T14:26:47.027Z"
+  },
+  {
+   "id": "227b737a-62c2-4a87-900b-07101211eb5e",
+   "poll_id": "96e0b054-c557-432e-802b-b93cebefe117",
+   "option_id": "6bb0ca5a-7781-4cdd-9ac6-f1a7d7cc85e0",
+   "user_id": "387d88e3-57e3-48c9-b113-23baf2412d51",
+   "created_at": "2026-12-12T14:27:38.397Z"
+  },
+  {
+   "id": "805c3937-2dd2-466d-91d3-595c06c6e734",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "95189d27-9d51-4598-93e0-2c1a638508bf",
+   "user_id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-13T03:54:14.694Z"
+  },
+  {
+   "id": "053f361c-412d-421a-b329-199e702d15b2",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "7d5f1772-38f5-462d-ae2b-bfaea6338b98",
+   "user_id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-13T03:54:14.694Z"
+  },
+  {
+   "id": "79fa8445-2fce-49f2-80a8-fab9cea4d2ac",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "ff900e2f-9b94-4b21-b06c-d6499cb5cb85",
+   "user_id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-13T03:54:14.694Z"
+  },
+  {
+   "id": "1eabc852-4a70-4f87-adf6-641732803ccf",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "7d5f1772-38f5-462d-ae2b-bfaea6338b98",
+   "user_id": "3fdf2ad5-f208-475b-9a0b-0599a093d6b0",
+   "created_at": "2026-12-13T04:35:16.008Z"
+  },
+  {
+   "id": "e9ede31d-93d7-49b0-b163-600d3271bb9b",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "90949915-07c9-4e88-b11b-ff9b163f0812",
+   "user_id": "3fdf2ad5-f208-475b-9a0b-0599a093d6b0",
+   "created_at": "2026-12-13T04:35:16.008Z"
+  },
+  {
+   "id": "c3da0ed9-8239-47de-806f-df4580f2b83c",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "97480728-d653-4aef-b397-99ad0cfc6c2b",
+   "user_id": "3fdf2ad5-f208-475b-9a0b-0599a093d6b0",
+   "created_at": "2026-12-13T04:35:16.008Z"
+  },
+  {
+   "id": "71fb388f-9355-46c8-84da-15d834b00d5a",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "7d5f1772-38f5-462d-ae2b-bfaea6338b98",
+   "user_id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-14T06:42:38.470Z"
+  },
+  {
+   "id": "21475958-b63f-4645-ae71-6fe46ea5c96d",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "3b964ab5-c59d-49b5-8be2-b7864db55bef",
+   "user_id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-14T06:42:38.470Z"
+  },
+  {
+   "id": "caeefd33-1e48-47b5-a82a-2b6bcc63ddc0",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "95189d27-9d51-4598-93e0-2c1a638508bf",
+   "user_id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-14T06:42:38.470Z"
+  },
+  {
+   "id": "616bd256-ff5e-45e3-b128-47947c361455",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "7d5f1772-38f5-462d-ae2b-bfaea6338b98",
+   "user_id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-16T08:09:31.489Z"
+  },
+  {
+   "id": "232ecada-78f5-4c41-b13e-6a5f52e9b815",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "95189d27-9d51-4598-93e0-2c1a638508bf",
+   "user_id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-16T08:09:31.490Z"
+  },
+  {
+   "id": "206f2dd1-8bdd-4a3c-8f14-927bd9954f42",
+   "poll_id": "95ad481d-f35c-42cf-a659-d5ec9cae560c",
+   "option_id": "ff900e2f-9b94-4b21-b06c-d6499cb5cb85",
+   "user_id": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-16T08:09:31.491Z"
+  }
+ ],
+ "announcements": [
+  {
+   "id": "e8ed68bc-ea29-4973-9fd1-ff92b09eccd5",
+   "title": "Kanika Mann Evicted",
+   "body": "Reports ke mutabik Kanika Mann finale week se theek pehle ghar se evict ho gayi hain.",
+   "category": "announcements",
+   "image_url": "https://c.ndtvimg.com/2026-12/t03ss741y_kanika-mann_625x300_12_December_26.jpg?im=FeatureCrop,algorithm=dnn,width=773,height=435",
+   "is_published": 1,
+   "is_sample": 0,
+   "published_at": "2026-12-12T09:42:32.788Z",
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-12T09:42:32.788Z",
+   "updated_at": "2026-12-12T09:42:32.788Z"
+  },
+  {
+   "id": "ab924e16-a57d-4769-8a0c-4e9941c2fa58",
+   "title": "Top 6 Contestants",
+   "body": "Kanika ke baahar hone ke baad ab ghar mein Qazi Touqeer, ScoutOP, Kushal Tanwar (Gullu), Yung DSA, Aamrapali Dubey aur Arishfa Khan bache hain.",
+   "category": "announcements",
+   "image_url": null,
+   "is_published": 1,
+   "is_sample": 0,
+   "published_at": "2026-12-12T09:43:51.449Z",
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-12T09:43:51.449Z",
+   "updated_at": "2026-12-12T09:43:51.449Z"
+  },
+  {
+   "id": "5b5ca41e-2bce-443d-90c5-7dceb1f68df8",
+   "title": "THE SEACOND FINALIST IS.........",
+   "body": "SCOUT OP",
+   "category": "announcements",
+   "image_url": "https://chatgpt.com/s/m_6b1e1b6944648191b72c73b94bdf69ab",
+   "is_published": 1,
+   "is_sample": 0,
+   "published_at": "2026-12-13T04:16:08.883Z",
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-13T04:16:08.883Z",
+   "updated_at": "2026-12-13T04:16:08.883Z"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "400aae5f-56bc-4d2f-9969-c3476b30d53c",
+   "title": "NO CURRENT TASK TO DO ANYMORE IN THE HOUSE",
+   "description": null,
+   "status": "active",
+   "starts_at": null,
+   "ends_at": null,
+   "is_sample": 0,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-13T03:57:29.810Z",
+   "updated_at": "2026-12-13T03:57:29.810Z"
+  }
+ ],
+ "videos": [
+  {
+   "id": "297eca99-83f9-4f67-aee1-829a79581479",
+   "title": "TOP 5 KI BB JOURNEY",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "o1AYkfrDkUM",
+   "embed_url": "https://www.youtube.com/embed/o1AYkfrDkUM?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/o1AYkfrDkUM/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -91,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-19T07:48:50.055Z",
+   "updated_at": "2026-12-19T07:48:50.055Z"
+  },
+  {
+   "id": "01e60a62-8748-446d-b9da-216a4eb28ee6",
+   "title": "TOP 5 TAK QUAZI KA ENTERTAINING SAFAR",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "-nizxQTZIAo",
+   "embed_url": "https://www.youtube.com/embed/-nizxQTZIAo?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/-nizxQTZIAo/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -73,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-19T07:47:49.535Z",
+   "updated_at": "2026-12-19T07:47:49.535Z"
+  },
+  {
+   "id": "59d3675a-bc73-4ffa-acf9-c65eae814dd7",
+   "title": "YOUNG KA BB20 KA SAFAR",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "lk64CESCxec",
+   "embed_url": "https://www.youtube.com/embed/lk64CESCxec?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/lk64CESCxec/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -70,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-19T07:41:09.373Z",
+   "updated_at": "2026-12-19T07:41:09.373Z"
+  },
+  {
+   "id": "2b5e924e-ea83-4352-95bf-80a2d1eb1635",
+   "title": "QUAZI KA BB20 KA SAFAR",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "TRzX3ynuYVQ",
+   "embed_url": "https://www.youtube.com/embed/TRzX3ynuYVQ?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/TRzX3ynuYVQ/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -65,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-19T07:39:48.494Z",
+   "updated_at": "2026-12-19T07:39:48.494Z"
+  },
+  {
+   "id": "b680c876-2b16-48e6-8c3e-8968d807ac3f",
+   "title": "GULLU KA BB20 KA SAFAR",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "F3ajD2XRXyE",
+   "embed_url": "https://www.youtube.com/embed/F3ajD2XRXyE?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/F3ajD2XRXyE/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -59,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-19T07:38:47.886Z",
+   "updated_at": "2026-12-19T07:38:47.886Z"
+  },
+  {
+   "id": "7fc6ed6f-b905-4999-b208-957491117c5b",
+   "title": "SCOUTOP KI BB20 JOURNEY",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "7FrhmeWjubM",
+   "embed_url": "https://www.youtube.com/embed/7FrhmeWjubM?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/7FrhmeWjubM/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -56,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-19T07:35:09.253Z",
+   "updated_at": "2026-12-19T07:35:09.253Z"
+  },
+  {
+   "id": "e1158f72-f2d8-496e-850f-c93479176fa3",
+   "title": "THE FINALE ARE COMING..... VERY SOON!",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "tc2oaIN4Iz0",
+   "embed_url": "https://www.youtube.com/embed/tc2oaIN4Iz0?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/tc2oaIN4Iz0/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -40,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-17T06:31:41.330Z",
+   "updated_at": "2026-12-17T06:31:41.330Z"
+  },
+  {
+   "id": "7a175572-1087-49e4-b41c-0aac1b4b2692",
+   "title": "LET'S REMEMBER THE STORY BEHIND!",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "IzoyeMbTuYA",
+   "embed_url": "https://www.youtube.com/embed/IzoyeMbTuYA?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/IzoyeMbTuYA/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -33,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-17T06:08:44.512Z",
+   "updated_at": "2026-12-17T06:08:44.512Z"
+  },
+  {
+   "id": "968f2411-c9c5-4682-abee-4927eb25e910",
+   "title": "the top finalists are.....",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "wha0GkjtL6o",
+   "embed_url": "https://www.youtube.com/embed/wha0GkjtL6o?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/wha0GkjtL6o/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -19,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-16T08:06:04.292Z",
+   "updated_at": "2026-12-16T08:06:04.292Z"
+  },
+  {
+   "id": "350539ce-a4f6-4d0f-9686-ecf99028053a",
+   "title": "YE ROUTINE MISS MAT KARNA",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "i08I-HXCUTA",
+   "embed_url": "https://www.youtube.com/embed/i08I-HXCUTA?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/i08I-HXCUTA/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -19,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-14T03:22:25.076Z",
+   "updated_at": "2026-12-14T03:22:25.076Z"
+  },
+  {
+   "id": "fae727c1-d6d4-4276-8cdc-64b64bbacaee",
+   "title": "SCOUTISFA's BOND!",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "mzgT_hfQ_E8",
+   "embed_url": "https://www.youtube.com/embed/mzgT_hfQ_E8?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/mzgT_hfQ_E8/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -17,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-17T06:04:45.912Z",
+   "updated_at": "2026-12-17T06:04:45.912Z"
+  },
+  {
+   "id": "50ea98f1-804b-43bc-a61d-68ae1ad43ffc",
+   "title": "LIVE VOTING TRENDS BY FAN",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "Tpmi7WFv85Q",
+   "embed_url": "https://www.youtube.com/embed/Tpmi7WFv85Q?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/Tpmi7WFv85Q/hqdefault.jpg",
+   "category": "LIVE",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -15,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-13T11:15:38.249Z",
+   "updated_at": "2026-12-13T11:15:38.249Z"
+  },
+  {
+   "id": "69b379bf-a621-4249-a760-fe78345f38db",
+   "title": "LIVE VOTING TRENDS",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "-XrlkofSCnw",
+   "embed_url": "https://www.youtube.com/embed/-XrlkofSCnw?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/-XrlkofSCnw/hqdefault.jpg",
+   "category": "LIVE",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -14,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-13T11:13:02.773Z",
+   "updated_at": "2026-12-13T11:13:02.773Z"
+  },
+  {
+   "id": "cfb8dc59-d029-4836-bc10-7420088bea76",
+   "title": "VOTE NOW!",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "FfJSSA4mp5Q",
+   "embed_url": "https://www.youtube.com/embed/FfJSSA4mp5Q?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/FfJSSA4mp5Q/hqdefault.jpg",
+   "category": "UPDATES",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -12,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-13T11:04:29.676Z",
+   "updated_at": "2026-12-13T11:04:29.676Z"
+  },
+  {
+   "id": "83123e4e-6bf0-497a-bf08-f8dd4476d044",
+   "title": "AMARPALLI KO KARNA PADA SALMAN KHAN KA GUSSA",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "acM7fm5zH84",
+   "embed_url": "https://www.youtube.com/embed/acM7fm5zH84?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/acM7fm5zH84/hqdefault.jpg",
+   "category": "WEEKEND SPECIAL's",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -10,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-13T04:21:55.937Z",
+   "updated_at": "2026-12-13T04:21:55.937Z"
+  },
+  {
+   "id": "63c72d50-449b-42b1-909f-403f405f72f8",
+   "title": "ALVIDA KANIKA!",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "KRstJ_06bVw",
+   "embed_url": "https://www.youtube.com/embed/KRstJ_06bVw?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/KRstJ_06bVw/hqdefault.jpg",
+   "category": "WEEKEND SPECIAL's",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -8,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-13T04:19:54.431Z",
+   "updated_at": "2026-12-13T04:19:54.431Z"
+  },
+  {
+   "id": "20049efc-9f4e-4cd0-aed0-95fac1115577",
+   "title": "GULLU KO SALMAN KHAN NE DIKHAYA REALITY CHECK",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "t2r6YpMKAw8",
+   "embed_url": "https://www.youtube.com/embed/t2r6YpMKAw8?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/t2r6YpMKAw8/hqdefault.jpg",
+   "category": "WEEKEND SPECIAL's",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -5,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-12T10:15:31.519Z",
+   "updated_at": "2026-12-12T10:15:31.519Z"
+  },
+  {
+   "id": "bf687929-7ec9-44fc-87cf-74c93e3d4802",
+   "title": "SALMAN KHAN NE DIKHAYA AMARPALLI KA GAME",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "qiCztd0CzmY",
+   "embed_url": "https://www.youtube.com/embed/qiCztd0CzmY?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/qiCztd0CzmY/hqdefault.jpg",
+   "category": "WEEKEND SPECIAL's",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": -3,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-12T09:23:11.248Z",
+   "updated_at": "2026-12-12T09:23:11.248Z"
+  },
+  {
+   "id": "a3bfda0b-2e62-4400-89ec-d88088c89123",
+   "title": "ARISHFA KA BB20 KA SAFAR",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "D51PPyGUFRY",
+   "embed_url": "https://www.youtube.com/embed/D51PPyGUFRY?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/D51PPyGUFRY/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": 0,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-19T07:41:48.481Z",
+   "updated_at": "2026-12-19T07:41:48.481Z"
+  },
+  {
+   "id": "f80af3a9-ad40-4bb8-b93c-83cedeac8bbf",
+   "title": "TOP 5 FINALISTS JOURNEY'S",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "yCowZznzIYA",
+   "embed_url": "https://www.youtube.com/embed/yCowZznzIYA?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/yCowZznzIYA/hqdefault.jpg",
+   "category": "FINAL WEEK",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": 0,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-18T14:22:29.674Z",
+   "updated_at": "2026-12-18T14:22:29.674Z"
+  },
+  {
+   "id": "499a1d84-4de4-4cea-a6ac-1f9a408c4858",
+   "title": "SCOUT AND YOUNG GROWING APART|BIGGBOSS20|JIOHOTSTAR|COLORS",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "EpX3s9U52KA",
+   "embed_url": "https://www.youtube.com/embed/EpX3s9U52KA?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/EpX3s9U52KA/hqdefault.jpg",
+   "category": "Highlights",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": 0,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-12T07:29:56.948Z",
+   "updated_at": "2026-12-12T07:29:56.948Z"
+  },
+  {
+   "id": "2260167a-b870-4cef-9af3-23057944dda7",
+   "title": "QUAZI KE LIYE RESPECT|JIOHOTSTAR",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "EPt1gFsgMns",
+   "embed_url": "https://www.youtube.com/embed/EPt1gFsgMns?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/EPt1gFsgMns/hqdefault.jpg",
+   "category": "Highlights",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": 0,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-12T07:20:40.617Z",
+   "updated_at": "2026-12-12T07:20:40.617Z"
+  },
+  {
+   "id": "b891ead5-50b5-4c4d-a4bd-b00129b136c0",
+   "title": "QUAZI KA PAST KYA HAI?",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "AZI0F6lZ3GE",
+   "embed_url": "https://www.youtube.com/embed/AZI0F6lZ3GE?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/AZI0F6lZ3GE/hqdefault.jpg",
+   "category": "Highlights",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": 0,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-12T07:17:51.674Z",
+   "updated_at": "2026-12-12T07:17:51.674Z"
+  },
+  {
+   "id": "3c2b65f2-8aa0-4b08-b4eb-8c82a4d5057c",
+   "title": "BIGG BOSS 20 FIRST FINALIST",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "Xad2bzaSfSk",
+   "embed_url": "https://www.youtube.com/embed/Xad2bzaSfSk?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/Xad2bzaSfSk/hqdefault.jpg",
+   "category": "Highlights",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": 1,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-12T07:22:57.261Z",
+   "updated_at": "2026-12-12T07:22:57.261Z"
+  },
+  {
+   "id": "5c2680cc-da57-46f3-8816-86d9561ff267",
+   "title": "WEEKEND KA WAAR ON GHAR WALLAS",
+   "description": null,
+   "provider": "youtube",
+   "video_key": "2zKCSAvTYpA",
+   "embed_url": "https://www.youtube.com/embed/2zKCSAvTYpA?playsinline=1&rel=0",
+   "thumbnail_url": "https://i.ytimg.com/vi/2zKCSAvTYpA/hqdefault.jpg",
+   "category": "WEEKEND SPECIAL's",
+   "is_live": 0,
+   "is_published": 1,
+   "sort_order": 2,
+   "created_by": "8fa35764-8c5a-42f7-84d8-2a76aead097d",
+   "created_at": "2026-12-12T07:42:33.215Z",
+   "updated_at": "2026-12-12T07:42:33.215Z"
+  }
+ ],
+ "banners": [],
+ "site_settings": [
+  {
+   "key": "site_title",
+   "value": "BB20"
+  },
+  {
+   "key": "site_tagline",
+   "value": "The Bigg Boss 20 fan arena"
+  },
+  {
+   "key": "hero_title",
+   "value": "Bigg Boss 20 — Fan Arena"
+  },
+  {
+   "key": "hero_subtitle",
+   "value": "Vote for your favourite contestant, track live rankings and follow every task. A community built by fans, for fans."
+  },
+  {
+   "key": "countdown_label",
+   "value": "Finale countdown"
+  },
+  {
+   "key": "countdown_target",
+   "value": "2026-12-19T01:59:00.000Z"
+  },
+  {
+   "key": "maintenance_mode",
+   "value": "1"
+  },
+  {
+   "key": "maintenance_message",
+   "value": "We’ll Be Back Next Season! 🛠️🏆\nBigg Boss 20 has officially come to an end, and our platform is currently in maintenance mode for the off-season. Thank you for all your votes, energy, and support throughout this incredible journey!\nWe’re upgrading the arena behind the scenes. See you in the next season with bigger twists and brand-new features! 👋✨"
+  },
+  {
+   "key": "voting_enabled",
+   "value": "1"
+  },
+  {
+   "key": "registration_enabled",
+   "value": "0"
+  },
+  {
+   "key": "sample_notice",
+   "value": "MAY BE SOME NOTICES ARE NOT UPDATED SO DON'T BELIVE YOU CHECK THE CONTESTENT ITSELF FOR YOUR BETTER INFORMATIONS. THIS IS A OFFICIAL BIGG BOSS HOSTER POWERED BY JIOHOTAR AND LAVI CLOUD. THIS WEB BUILD ARE PUBLICALLY AVAILABLE SO YOU CHECK IT.\n"
+  },
+  {
+   "key": "contestant_roster_version",
+   "value": "season20-roster-2026-12-11"
+  }
+ ]
+}
