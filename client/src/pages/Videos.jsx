@@ -103,10 +103,7 @@ export default function Videos() {
       {settings.maintenanceMode ? (
         <div className="card card-pad mt-2 off-season-banner">
           <div className="eyebrow">Off-season notice</div>
-          <h2 className="mt-1" style={{ fontSize: '1.45rem' }}>
-            We’ll Be Back Next Season! 🛠️🏆
-          </h2>
-          <p className="muted mt-1" style={{ whiteSpace: 'pre-line' }}>
+          <p className="mt-1 off-season-banner-text" style={{ whiteSpace: 'pre-line', fontWeight: 600 }}>
             {settings.maintenanceMessage}
           </p>
         </div>
